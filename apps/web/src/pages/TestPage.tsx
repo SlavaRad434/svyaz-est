@@ -9,7 +9,8 @@ import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Group, Loader, Progress, Select, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import type { ObservationReceipt } from '@svyaz-est/contracts';
-import { demoGateway, demoStore } from '../lib/demo';
+import { gateway } from '../lib/demo';
+import { appState } from '../lib/appState';
 import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '../demo/gateway';
 import {
   runDemoTest,
@@ -48,10 +49,7 @@ export function TestPage() {
   const [preset, setPreset] = useState<DemoTestOutcomePreset>('success');
   const [phase, setPhase] = useState<Phase>({ name: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
-  const role = useSyncExternalStore(
-    (listener) => demoStore.subscribe(listener),
-    () => demoStore.role,
-  );
+  const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);
 
   const trafficMb = Math.round(DEMO_TRAFFIC_LIMIT_BYTES / (1024 * 1024));
 
@@ -61,7 +59,7 @@ export function TestPage() {
     const idempotencyKey = crypto.randomUUID();
     setPhase({ name: 'creating' });
     try {
-      const session = await demoGateway.createTestSession(
+      const session = await gateway.createTestSession(
         { attemptId, trafficLimitBytes: DEMO_TRAFFIC_LIMIT_BYTES },
         attemptToken,
         idempotencyKey,

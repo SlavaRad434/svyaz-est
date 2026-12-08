@@ -4,16 +4,10 @@
  */
 import { Badge, Box, Button, Popover, SegmentedControl, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useState, useSyncExternalStore } from 'react';
-import { demoGateway, demoStore } from '../lib/demo';
+import { demoGateway, demoStore, api } from '../lib/demo';
+import { appState } from '../lib/appState';
 import { pendingQueue } from '../lib/queue';
 import type { DemoRole } from '../demo/DemoStore';
-
-function useDemoRole(): DemoRole {
-  return useSyncExternalStore(
-    (listener) => demoStore.subscribe(listener),
-    () => demoStore.role,
-  );
-}
 
 function useQueueLength(): number {
   return useSyncExternalStore(
@@ -29,7 +23,7 @@ const ROLE_HINTS: Record<DemoRole, string> = {
 };
 
 export function DemoRoleSwitch() {
-  const role = useDemoRole();
+  const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);
   return (
     <SegmentedControl
       size="xs"
@@ -39,7 +33,7 @@ export function DemoRoleSwitch() {
         { value: 'admin', label: 'Админ' },
       ]}
       value={role}
-      onChange={(value) => demoStore.setRole(value as DemoRole)}
+      onChange={(value) => appState.setRole(value as DemoRole)}
     />
   );
 }
@@ -58,7 +52,7 @@ function QueueBadge() {
 }
 
 export function DemoMenu() {
-  const role = useDemoRole();
+  const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);
   const pending = useQueueLength();
   const [networkDown, setNetworkDown] = useState(demoGateway.failNextSubmit);
   return (
@@ -73,8 +67,9 @@ export function DemoMenu() {
       <Popover.Dropdown>
         <Stack gap="sm">
           <Text size="xs" c="dimmed">
-            Прототип на демонстрационных данных: измерения симулируются, сервер
-            и БД отсутствуют.
+            {api.mode === 'http'
+              ? 'Подключено к серверу apps/api: данные в PostgreSQL, вход через провайдера.'
+              : 'Прототип на демонстрационных данных: измерения симулируются, сервер и БД отсутствуют.'}
           </Text>
           <Box>
             <Text size="xs" fw={600} mb={4}>
@@ -85,6 +80,7 @@ export function DemoMenu() {
               {ROLE_HINTS[role]}
             </Text>
           </Box>
+          {api.mode === 'demo' && (
           <Box>
             <Text size="xs" fw={600} mb={4}>
               Сеть (очередь US-12)
@@ -121,6 +117,8 @@ export function DemoMenu() {
               </Button>
             )}
           </Box>
+          )}
+          {api.mode === 'demo' && (
           <Box>
             <Text size="xs" fw={600} mb={4}>
               Демо-данные
@@ -140,7 +138,8 @@ export function DemoMenu() {
               ячейка получает вторую дату и цвет.
             </Text>
           </Box>
-          <QueueBadge />
+          )}
+          {api.mode === 'demo' && <QueueBadge />}
         </Stack>
       </Popover.Dropdown>
     </Popover>

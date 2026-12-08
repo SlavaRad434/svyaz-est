@@ -43,7 +43,7 @@ import {
   type TestSession,
   type UUID,
 } from '@svyaz-est/contracts';
-import { buildDemoCatalog, moderationReasonLabel } from './catalog';
+import { buildDemoCatalog, moderationReasonLabel } from '@svyaz-est/domain';
 import { buildDemoObservations } from '@svyaz-est/domain';
 import { DemoStore } from './DemoStore';
 

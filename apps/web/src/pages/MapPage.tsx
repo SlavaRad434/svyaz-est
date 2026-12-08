@@ -11,7 +11,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Drawer, Group, Loader, Text } from '@mantine/core';
 import type { Bbox, CatalogResponse, CellMapFeature, CellSummary } from '@svyaz-est/contracts';
 import { DEMO_GRID } from '@svyaz-est/domain';
-import { demoGateway, demoStore } from '../lib/demo';
+import { gateway } from '../lib/demo';
+import { appState } from '../lib/appState';
 import { filtersToQuery, parseQuery, type PeriodDays } from '../lib/filters';
 import { FiltersPanel } from '../components/FiltersPanel';
 import { Legend, LegendControl } from '../components/Legend';
@@ -26,10 +27,7 @@ export function MapPage() {
   const parsed = useMemo(() => parseQuery(searchParams), [searchParams]);
   const { filters, periodDays, selectedCellId } = parsed;
 
-  const storeVersion = useSyncExternalStore(
-    (listener) => demoStore.subscribe(listener),
-    () => demoStore.snapshotVersion,
-  );
+  const storeVersion = useSyncExternalStore(appState.subscribe, () => appState.getSnapshot().snapshotVersion);
 
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [features, setFeatures] = useState<CellMapFeature[] | null>(null);
@@ -41,7 +39,7 @@ export function MapPage() {
 
   useEffect(() => {
     let cancelled = false;
-    demoGateway
+    gateway
       .getCatalog()
       .then((value) => {
         if (!cancelled) {
@@ -64,7 +62,7 @@ export function MapPage() {
   useEffect(() => {
     let cancelled = false;
     setDataError(null);
-    demoGateway
+    gateway
       .getMapCells(filters, viewport ?? undefined)
       .then((response) => {
         if (!cancelled) {
@@ -88,7 +86,7 @@ export function MapPage() {
       return;
     }
     let cancelled = false;
-    demoGateway
+    gateway
       .getCellSummary(selectedCellId, filters, viewport ?? undefined)
       .then((value) => {
         if (!cancelled) {

@@ -133,7 +133,6 @@ export class AuthController {
   @HttpCode(200)
   async devLogin(
     @Body() body: { role?: 'member' | 'admin' },
-    @Req() req: Request,
     @Res() res: Response,
   ): Promise<void> {
     if (process.env.ENABLE_DEV_LOGIN !== '1') {
@@ -156,7 +155,7 @@ export class AuthController {
 
   /** Кто залогинен (GET /me). */
   @Get('me')
-  async me(@Req() req: Request, @Res() res: Response): Promise<void> {
+  async me(@Res() res: Response, @Req() req: Request): Promise<void> {
     const user = await getSessionUser(req);
     if (!user) {
       res.status(401).json({ error: 'UNAUTHORIZED', message: 'нет действующей сессии' });

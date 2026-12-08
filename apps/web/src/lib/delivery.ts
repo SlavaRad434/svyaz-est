@@ -6,15 +6,15 @@
  * attemptToken и ключом идемпотентности, что сохранены в очереди.
  */
 import type { ObservationReceipt } from '@svyaz-est/contracts';
-import { demoGateway } from './demo';
+import { gateway } from './demo';
 import { pendingQueue } from './queue';
 
 export async function flushPendingQueue(
   onReceipt?: (receipt: ObservationReceipt) => void,
 ): Promise<number> {
   return pendingQueue.deliverAll(async (input, attemptToken, idempotencyKey) => {
-    const receipt = await demoGateway.submitObservation(
-      input as Parameters<typeof demoGateway.submitObservation>[0],
+    const receipt = await gateway.submitObservation(
+      input as Parameters<typeof gateway.submitObservation>[0],
       attemptToken,
       idempotencyKey,
     );

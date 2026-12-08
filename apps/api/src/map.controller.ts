@@ -16,11 +16,9 @@ import {
   DEMO_GRID,
   evaluateCell,
   formatCellId,
-  type CellFilters,
-  type CellStatus,
   type EvaluationObservation,
-  type VpnStatus,
 } from '@svyaz-est/domain';
+import type { CellFilters, VpnStatus } from '@svyaz-est/contracts';
 import { pool } from './db';
 
 interface CellQuery {
@@ -121,13 +119,13 @@ export class MapController {
               grid_version, occurred_at, status, operator_id, network_type,
               transport, vpn, environment, download_mbps, upload_mbps, rtt_ms
          FROM observations
-        WHERE occurred_at > $1 AND occurred_at <= $2`,
-      [periodFromIso, nowIso],
+        WHERE occurred_at > $1 AND occurred_at <= $2 AND grid_version = $3`,
+      [periodFromIso, nowIso, DEMO_GRID.gridVersion],
     );
     const byCell = new Map<string, EvaluationObservation[]>();
     for (const row of dbRows.rows) {
       const observation = rowToObservation(row);
-      if (!observation || observation.gridVersion !== DEMO_GRID.gridVersion) {
+      if (!observation) {
         continue;
       }
       const bucket = byCell.get(observation.cellId);
@@ -161,7 +159,7 @@ export class MapController {
           properties: {
             cellId,
             gridVersion: grid.gridVersion,
-            status: summary.status satisfies CellStatus,
+            status: summary.status,
             sampleCount: summary.sampleCount,
           },
         });

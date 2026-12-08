@@ -50,7 +50,7 @@ async function seed(): Promise<void> {
           o.attemptId,
           authorDbId,
           o.cellId,
-          o.gridVersion ?? DEMO_GRID.gridVersion,
+          DEMO_GRID.gridVersion,
           o.kind,
           o.occurredAt,
           o.status,

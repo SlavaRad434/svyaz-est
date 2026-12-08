@@ -20,17 +20,14 @@ import {
   Title,
 } from '@mantine/core';
 import type { OwnObservation } from '@svyaz-est/contracts';
-import { demoGateway, demoStore } from '../lib/demo';
+import { gateway } from '../lib/demo';
+import { appState } from '../lib/appState';
 
 export function MyObservationsPage() {
   const navigate = useNavigate();
-  const role = useSyncExternalStore(
-    (listener) => demoStore.subscribe(listener),
-    () => demoStore.role,
-  );
-  const storeVersion = useSyncExternalStore(
-    (listener) => demoStore.subscribe(listener),
-    () => demoStore.snapshotVersion,
+  const { role, snapshotVersion: storeVersion } = useSyncExternalStore(
+    appState.subscribe,
+    appState.getSnapshot,
   );
   const [rows, setRows] = useState<OwnObservation[] | null>(null);
   const [confirmDeleteObservation, setConfirmDeleteObservation] = useState<string | null>(null);
@@ -41,7 +38,7 @@ export function MyObservationsPage() {
 
   const reload = useCallback(async () => {
     try {
-      setRows(await demoGateway.getMyObservations());
+      setRows(await gateway.getMyObservations());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Неизвестная ошибка');
     }
@@ -58,7 +55,7 @@ export function MyObservationsPage() {
   const removeObservation = useCallback(async (id: string) => {
     setBusy(true);
     try {
-      await demoGateway.deleteObservation(id);
+      await gateway.deleteObservation(id);
       setNotice('Запись удалена — агрегаты ячеек пересчитаны.');
       setConfirmDeleteObservation(null);
     } catch (cause) {
@@ -71,7 +68,7 @@ export function MyObservationsPage() {
   const deleteAccount = useCallback(async () => {
     setBusy(true);
     try {
-      await demoGateway.deleteAccount();
+      await gateway.deleteAccount();
       setConfirmDeleteAccount(false);
       setNotice('Аккаунт удалён: записи исключены из активной выдачи, сессия завершена.');
       setTimeout(() => navigate('/'), 1200);

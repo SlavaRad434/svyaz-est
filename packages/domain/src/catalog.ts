@@ -2,7 +2,7 @@
  * Демонстрационный справочник. Демо-режим обозначен явно;
  * данные не являются реальными замерами.
  */
-import { DEFAULT_METHODOLOGY } from '@svyaz-est/domain';
+import { DEFAULT_METHODOLOGY } from './methodology';
 import type { CatalogResponse, ModerationReason, OperatorRef } from '@svyaz-est/contracts';
 
 export const DEMO_OPERATORS: OperatorRef[] = [

@@ -7,14 +7,11 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, Checkbox, Group, Loader, Stack, Text, Title } from '@mantine/core';
-import { demoStore } from '../lib/demo';
+import { appState } from '../lib/appState';
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const role = useSyncExternalStore(
-    (listener) => demoStore.subscribe(listener),
-    () => demoStore.role,
-  );
+  const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);
   const [phase, setPhase] = useState<'idle' | 'waiting'>('idle');
   const [simulateError, setSimulateError] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,14 +26,14 @@ export function LoginPage() {
       setError('Провайдер входа недоступен. Повторите попытку — анкета не потребуется.');
       return;
     }
-    demoStore.setRole('member');
+    appState.setRole('member');
     setPhase('idle');
     navigate('/');
   }, [navigate, simulateError]);
 
   const logout = useCallback(() => {
     // FR-05.2: выход завершает сессию — операции аккаунта становятся недоступны.
-    demoStore.setRole('guest');
+    appState.setRole('guest');
   }, []);
 
   const loggedIn = role !== 'guest';

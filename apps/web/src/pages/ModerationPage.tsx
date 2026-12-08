@@ -25,7 +25,8 @@ import type {
   CatalogResponse,
   ModerationActionEntry,
 } from '@svyaz-est/contracts';
-import { demoGateway, demoStore } from '../lib/demo';
+import { gateway } from '../lib/demo';
+import { appState } from '../lib/appState';
 
 type PagePhase =
   | { name: 'loading' }
@@ -34,13 +35,9 @@ type PagePhase =
   | { name: 'error'; message: string };
 
 export function ModerationPage() {
-  const role = useSyncExternalStore(
-    (listener) => demoStore.subscribe(listener),
-    () => demoStore.role,
-  );
-  const storeVersion = useSyncExternalStore(
-    (listener) => demoStore.subscribe(listener),
-    () => demoStore.snapshotVersion,
+  const { role, snapshotVersion: storeVersion } = useSyncExternalStore(
+    appState.subscribe,
+    appState.getSnapshot,
   );
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [phase, setPhase] = useState<PagePhase>({ name: 'loading' });
@@ -49,7 +46,7 @@ export function ModerationPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
-    demoGateway.getCatalog().then(setCatalog).catch(() => setCatalog(null));
+    gateway.getCatalog().then(setCatalog).catch(() => setCatalog(null));
   }, []);
 
   const reload = useCallback(async () => {
@@ -59,8 +56,8 @@ export function ModerationPage() {
     }
     try {
       const [rows, journal] = await Promise.all([
-        demoGateway.getAdminObservations(),
-        demoGateway.getModerationJournal(),
+        gateway.getAdminObservations(),
+        gateway.getModerationJournal(),
       ]);
       setPhase({ name: 'ready', rows, journal });
     } catch (error) {
@@ -84,7 +81,7 @@ export function ModerationPage() {
       setActionError(null);
       setBusyId(observationId);
       try {
-        await demoGateway.moderateObservation(observationId, action, reasonCode);
+        await gateway.moderateObservation(observationId, action, reasonCode);
       } catch (error) {
         setActionError(error instanceof Error ? error.message : 'Неизвестная ошибка');
       } finally {
