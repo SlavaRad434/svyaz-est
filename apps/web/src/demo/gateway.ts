@@ -44,7 +44,7 @@ import {
   type UUID,
 } from '@svyaz-est/contracts';
 import { buildDemoCatalog, moderationReasonLabel } from './catalog';
-import { buildDemoObservations } from './datasets';
+import { buildDemoObservations } from '@svyaz-est/domain';
 import { DemoStore } from './DemoStore';
 
 /** Демо-лимиты тестовой сессии. */

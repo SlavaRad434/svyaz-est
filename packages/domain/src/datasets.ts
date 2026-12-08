@@ -64,7 +64,10 @@ let seq = 0;
 function uuid(seed: string): string {
   seq += 1;
   const tail = String(seq).padStart(6, '0');
-  return `00000000-0000-4000-8000-${seed.slice(0, 5).padEnd(5, '0')}${tail}`.slice(0, 36);
+  // Группы 8-4-4-4-12 = 36 символов; префикс кодируется в hex, поскольку
+  // UUID допускает только hex-символы.
+  const prefix = Buffer.from(seed, 'utf8').toString('hex').slice(0, 6).padEnd(6, '0');
+  return `00000000-0000-4000-8000-${prefix}${tail}`;
 }
 
 interface ObservationOptions {
