@@ -1,25 +1,23 @@
 /**
- * Экран теста связи: подготовка → измерение → автоматический результат.
- * Все данные заполняются автоматически; редактируемых полей нет.
- * Отмена не создаёт события сетевой ошибки; сбой — отдельное событие.
- * US-12: запись сначала сохраняется в локальной очереди, затем доставляется;
- * при разрыве сети остаётся в очереди и доставляется повторно.
+ * Данные заполняются автоматически; редактируемых полей нет. Отмена не
+ * создаёт события ошибки; US-12: при разрыве сети запись остаётся
+ * в локальной очереди и доставляется повторно.
  */
 import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Group, Loader, Progress, Select, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import type { ObservationReceipt } from '@svyaz-est/contracts';
-import { gateway } from '../lib/demo';
-import { appState } from '../lib/appState';
-import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '../demo/gateway';
+import { gateway } from '@/shared/api/gateway';
+import { appState } from '@/shared/app-state/appState';
+import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '@/shared/api/demo-gateway';
 import {
   runDemoTest,
   type DemoTestOutcomePreset,
   type DemoTestResult,
   type DemoTestStage,
-} from '../demo/simulator';
-import { pendingQueue } from '../lib/queue';
-import { flushPendingQueue } from '../lib/delivery';
+} from '@/features/test-run/simulator';
+import { pendingQueue } from '@/features/test-run/queue';
+import { flushPendingQueue } from '@/features/test-run/delivery';
 import { useSyncExternalStore } from 'react';
 
 type Phase =

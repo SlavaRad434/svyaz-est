@@ -45,7 +45,7 @@ import {
 } from '@svyaz-est/contracts';
 import { buildDemoCatalog, moderationReasonLabel } from '@svyaz-est/domain';
 import { buildDemoObservations } from '@svyaz-est/domain';
-import { DemoStore } from './DemoStore';
+import { DemoStore } from './demo-store';
 
 /** Демо-лимиты тестовой сессии. */
 export const DEMO_TRAFFIC_LIMIT_BYTES = 10 * 1024 * 1024;

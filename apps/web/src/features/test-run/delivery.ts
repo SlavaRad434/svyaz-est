@@ -6,7 +6,7 @@
  * attemptToken и ключом идемпотентности, что сохранены в очереди.
  */
 import type { ObservationReceipt } from '@svyaz-est/contracts';
-import { gateway } from './demo';
+import { gateway } from '@/shared/api/gateway';
 import { pendingQueue } from './queue';
 
 export async function flushPendingQueue(

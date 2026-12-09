@@ -1,23 +1,19 @@
 /**
- * Основной экран: карта зон, фильтры, карточка выбранной зоны.
- * Состояния различимы: загрузка / нет наблюдений в группе / ошибка данных /
- * ошибка загрузки карты (в MapCanvas).
- * Пересечения слоёв исключены: баннер резервирует место под легенду справа,
- * карточка зоны на мобильных открывается нижним Drawer-ом, а не стопкой
- * поверх кнопки фильтров.
+ * Состояния различимы: загрузка / нет наблюдений / ошибка данных (баннер)
+ * и ошибка карты (в MapCanvas) — второе не маскируется под первое.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Drawer, Group, Loader, Text } from '@mantine/core';
 import type { Bbox, CatalogResponse, CellMapFeature, CellSummary } from '@svyaz-est/contracts';
 import { DEMO_GRID } from '@svyaz-est/domain';
-import { gateway } from '../lib/demo';
-import { appState } from '../lib/appState';
-import { filtersToQuery, parseQuery, type PeriodDays } from '../lib/filters';
-import { FiltersPanel } from '../components/FiltersPanel';
-import { Legend, LegendControl } from '../components/Legend';
-import { ZoneCard, ZoneCardContent } from '../components/ZoneCard';
-import { MapCanvas } from '../map/MapCanvas';
+import { gateway } from '@/shared/api/gateway';
+import { appState } from '@/shared/app-state/appState';
+import { filtersToQuery, parseQuery, type PeriodDays } from '@/shared/filters/filters';
+import { FiltersPanel } from '@/widgets/map/FiltersPanel';
+import { Legend, LegendControl } from '@/widgets/map/Legend';
+import { ZoneCard, ZoneCardContent } from '@/widgets/map/ZoneCard';
+import { MapCanvas } from '@/widgets/map/MapCanvas';
 import { useSyncExternalStore } from 'react';
 
 const PILOT_CENTER: [number, number] = [53.2115, 56.8519];

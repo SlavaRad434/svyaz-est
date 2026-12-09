@@ -25,8 +25,8 @@ import type {
   CatalogResponse,
   ModerationActionEntry,
 } from '@svyaz-est/contracts';
-import { gateway } from '../lib/demo';
-import { appState } from '../lib/appState';
+import { gateway } from '@/shared/api/gateway';
+import { appState } from '@/shared/app-state/appState';
 
 type PagePhase =
   | { name: 'loading' }

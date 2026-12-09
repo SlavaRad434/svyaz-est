@@ -7,9 +7,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { MeasurementInput, UUID } from '@svyaz-est/contracts';
-import { DemoGateway } from './gateway';
-import { DEMO_MEMBER_ID } from './DemoStore';
-import { InMemoryAdapter, PendingQueue } from '../lib/queue';
+import { DemoGateway } from '@/shared/api/demo-gateway';
+import { DEMO_MEMBER_ID } from './demo-store';
+import { InMemoryAdapter, PendingQueue } from '@/features/test-run/queue';
 
 const NOW = '2026-11-15T12:00:00.000Z';
 

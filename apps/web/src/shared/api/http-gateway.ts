@@ -23,8 +23,8 @@ import type {
   ModerationActionEntry,
   ModerationResult,
 } from '@svyaz-est/contracts';
-import { api } from './api';
-import { appState } from './appState';
+import { api } from '@/shared/api/api';
+import { appState } from '@/shared/app-state/appState';
 
 export class HttpGateway implements DataGateway {
   /** Токены попыток по attemptId (выдаются сервером в /test-sessions). */

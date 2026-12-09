@@ -1,13 +1,9 @@
-/**
- * Демо-меню: переключатель роли, имитация разрыва сети (очередь US-12)
- * и служебные демо-действия в поповере у бейджа «Демо» в шапке.
- */
 import { Badge, Box, Button, Popover, SegmentedControl, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useState, useSyncExternalStore } from 'react';
-import { demoGateway, demoStore, api } from '../lib/demo';
-import { appState } from '../lib/appState';
-import { pendingQueue } from '../lib/queue';
-import type { DemoRole } from '../demo/DemoStore';
+import { demoGateway, demoStore, api } from '@/shared/api/gateway';
+import { appState } from '@/shared/app-state/appState';
+import { pendingQueue } from '@/features/test-run/queue';
+import type { DemoRole } from '@/shared/api/demo-store';
 
 function useQueueLength(): number {
   return useSyncExternalStore(

@@ -4,8 +4,8 @@
  * версия наращивается после мутаций (без живого DemoStore подписки всё
  * равно срабатывают на перезапросы страниц).
  */
-import { demoStore, type DemoRole } from './demo';
-import { api } from './api';
+import { demoStore, type DemoRole } from '@/shared/api/gateway';
+import { api } from '@/shared/api/api';
 
 export interface AppStateSnapshot {
   role: DemoRole;
@@ -42,7 +42,9 @@ export const appState = {
     if (api.mode === 'http' && !meFetched) {
       void refreshRole();
     }
-    return () => listeners.delete(listener);
+    return () => {
+      listeners.delete(listener);
+    };
   },
 
   getSnapshot(): AppStateSnapshot {

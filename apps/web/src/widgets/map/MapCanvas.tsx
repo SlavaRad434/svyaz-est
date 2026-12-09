@@ -1,16 +1,13 @@
 /**
- * Холст карты: Leaflet + OpenStreetMap, полигоны ячеек поверх подложки.
- *
- * Полигоны строятся из GeoJSON собственных модулей — картографическая
- * библиотека не участвует в расчёте цвета и не получает точных координат
- * замеров.
+ * Полигоны строятся из GeoJSON собственных модулей: картографическая
+ * библиотека не участвует в расчёте цвета и не получает координат замеров.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Loader, Text } from '@mantine/core';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Bbox, CellMapFeature } from '@svyaz-est/contracts';
-import { STATUS_COLORS } from '../lib/labels';
+import { STATUS_COLORS } from '@/shared/labels/labels';
 
 interface MapCanvasProps {
   features: CellMapFeature[];

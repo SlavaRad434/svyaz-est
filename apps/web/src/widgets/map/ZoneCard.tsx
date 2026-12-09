@@ -1,8 +1,6 @@
 /**
- * Карточка зоны: статус, показатели, выборка, объяснение оценки.
- * Публичные данные без авторов и точного времени события.
- * Контент выделен отдельно: на десктопе карточка крепится у нижнего края
- * карты, на мобильных тот же контент открывается в нижнем Drawer-е.
+ * Публичные данные без авторов и точного времени события (приватность);
+ * контент общий для док-карточки на десктопе и Drawer-а на мобильных.
  */
 import { Alert, Badge, Button, Card, Divider, Group, List, SimpleGrid, Text } from '@mantine/core';
 import type { CellSummary } from '@svyaz-est/contracts';
@@ -12,7 +10,7 @@ import {
   STATUS_COLORS,
   STATUS_LABELS,
   reasonText,
-} from '../lib/labels';
+} from '@/shared/labels/labels';
 
 function formatMetric(value: number | null, digits: number, suffix: string): string {
   return value === null ? '—' : `${value.toFixed(digits)} ${suffix}`;

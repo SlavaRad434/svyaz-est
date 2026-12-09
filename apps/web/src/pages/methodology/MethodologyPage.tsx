@@ -5,7 +5,7 @@
 import { Card, Divider, Group, List, Stack, Table, Text, Title } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { DEFAULT_METHODOLOGY } from '@svyaz-est/domain';
-import { STATUS_COLORS, STATUS_LABELS } from '../lib/labels';
+import { STATUS_COLORS, STATUS_LABELS } from '@/shared/labels/labels';
 import type { CellStatus } from '@svyaz-est/contracts';
 
 export function MethodologyPage() {

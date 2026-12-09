@@ -11,7 +11,7 @@ import type {
   MeasurementInput,
   TestSession,
 } from '@svyaz-est/contracts';
-import { DEMO_METHOD_VERSION } from './gateway';
+import { DEMO_METHOD_VERSION } from '@/shared/api/demo-gateway';
 
 export type DemoTestOutcomePreset =
   | 'success'

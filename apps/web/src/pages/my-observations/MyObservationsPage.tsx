@@ -20,8 +20,8 @@ import {
   Title,
 } from '@mantine/core';
 import type { OwnObservation } from '@svyaz-est/contracts';
-import { gateway } from '../lib/demo';
-import { appState } from '../lib/appState';
+import { gateway } from '@/shared/api/gateway';
+import { appState } from '@/shared/app-state/appState';
 
 export function MyObservationsPage() {
   const navigate = useNavigate();

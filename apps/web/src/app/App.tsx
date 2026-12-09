@@ -7,15 +7,15 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { Button, Group, Title } from '@mantine/core';
-import { LoginPage } from './pages/LoginPage';
-import { MapPage } from './pages/MapPage';
-import { MethodologyPage } from './pages/MethodologyPage';
-import { ModerationPage } from './pages/ModerationPage';
-import { MyObservationsPage } from './pages/MyObservationsPage';
-import { TestPage } from './pages/TestPage';
-import { DemoMenu } from './components/DemoPanel';
-import { demoStore } from './lib/demo';
-import { flushPendingQueue } from './lib/delivery';
+import { LoginPage } from '@/pages/login/LoginPage';
+import { MapPage } from '@/pages/map/MapPage';
+import { MethodologyPage } from '@/pages/methodology/MethodologyPage';
+import { ModerationPage } from '@/pages/moderation/ModerationPage';
+import { MyObservationsPage } from '@/pages/my-observations/MyObservationsPage';
+import { TestPage } from '@/pages/test/TestPage';
+import { DemoMenu } from '@/widgets/header/DemoPanel';
+import { demoStore } from '@/shared/api/gateway';
+import { flushPendingQueue } from '@/features/test-run/delivery';
 
 export function App() {
   const role = useSyncExternalStore(

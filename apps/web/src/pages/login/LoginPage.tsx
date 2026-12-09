@@ -7,7 +7,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, Checkbox, Group, Loader, Stack, Text, Title } from '@mantine/core';
-import { appState } from '../lib/appState';
+import { appState } from '@/shared/app-state/appState';
 
 export function LoginPage() {
   const navigate = useNavigate();
