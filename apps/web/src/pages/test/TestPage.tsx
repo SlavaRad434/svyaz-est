@@ -4,7 +4,7 @@ import { Alert, Badge, Button, Card, Group, Loader, Progress, Select, SimpleGrid
 import type { ObservationReceipt } from '@svyaz-est/contracts';
 import { gateway } from '@/shared/api/gateway';
 import { useRole } from '@/shared/app-state/roles';
-import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '@/shared/api/demo-gateway';
+import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '@/shared/api/DemoGateway';
 import {
   runDemoTest,
   type DemoTestOutcomePreset,

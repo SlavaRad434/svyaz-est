@@ -1,5 +1,5 @@
 import { Button, Popover, Text } from '@mantine/core';
-import { LegendList } from './legend-list';
+import { LegendList } from './LegendList';
 
 export function LegendControl() {
   return (

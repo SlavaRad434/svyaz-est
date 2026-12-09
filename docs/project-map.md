@@ -75,11 +75,11 @@ PostgreSQL 16 (docker-compose, :5433)
 ```text
 app/App.tsx                 роутинг, шапка, автодоставка очереди при старте
 pages/<scenario>/           экраны (см. таблицу маршрутов)
-widgets/map/                MapCanvas (Leaflet+OSM), Legend*, ZoneCard*, FiltersPanel
-widgets/header/             DemoMenu, DemoRoleSwitch, QueueBadge
+widgets/map/                MapCanvas, Legend*, LegendControl, ZoneCard*, FiltersPanel
+widgets/header/             DemoMenu, DemoRoleSwitch, QueueBadge (все PascalCase)
 features/test-run/          simulator (демо-замер), queue (+тесты), delivery
 shared/api/                 api.ts (axios), gateway.ts (switch Demo|Http),
-                            demo-gateway, demo-store, http-gateway
+                            DemoGateway, DemoStore, HttpGateway
 shared/app-state/           appState (роль/версия), roles.ts (useRole, isGuest/isAdmin)
 shared/filters/ labels/     URL-состояние фильтров; подписи статусов/сетей
 ```

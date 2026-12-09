@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MeasurementInput, UUID } from '@svyaz-est/contracts';
-import { DemoGateway } from '@/shared/api/demo-gateway';
-import { DEMO_MEMBER_ID } from './demo-store';
+import { DemoGateway } from '@/shared/api/DemoGateway';
+import type { EvaluationObservation } from '@svyaz-est/domain';
+import { DEMO_MEMBER_ID } from './DemoStore';
 import { InMemoryAdapter, PendingQueue } from '@/features/test-run/queue';
 
 const NOW = '2026-11-15T12:00:00.000Z';
@@ -58,7 +59,7 @@ describe('DemoGateway — интеграция', () => {
     const second = await gateway.submitObservation(input, 'token', 'key-1');
 
     expect(second).toEqual(first);
-    const byAttempt = gateway.store.list().filter((o) => o.attemptId === attemptId);
+    const byAttempt = gateway.store.list().filter((o: EvaluationObservation) => o.attemptId === attemptId);
     expect(byAttempt).toHaveLength(1);
   });
 
@@ -77,7 +78,7 @@ describe('DemoGateway — интеграция', () => {
 
     await gateway.submitObservation(buildMeasurement(attemptId, session.id, 'demo-izh-v1:15:15'), 'token', 'key-guest');
 
-    const observation = gateway.store.list().find((o) => o.attemptId === attemptId);
+    const observation = gateway.store.list().find((o: EvaluationObservation) => o.attemptId === attemptId);
     expect(observation).toBeDefined();
     expect(observation!.authorId).toBeNull();
   });
@@ -111,7 +112,7 @@ describe('DemoGateway — интеграция', () => {
     expect(before.sampleCount).toBe(2);
 
 
-    const target = gateway.store.list().find((o) => o.cellId === cellId && o.status === 'active');
+    const target = gateway.store.list().find((o: EvaluationObservation) => o.cellId === cellId && o.status === 'active');
     expect(target).toBeDefined();
     expect(gateway.store.setStatus(target!.id, 'hidden')).toBe(true);
 
@@ -148,7 +149,7 @@ describe('DemoGateway — интеграция', () => {
     expect(deliveredOnRetry).toBe(1);
     expect(queue.list()).toHaveLength(0);
 
-    const byAttempt = gateway.store.list().filter((o) => o.attemptId === attemptId);
+    const byAttempt = gateway.store.list().filter((o: EvaluationObservation) => o.attemptId === attemptId);
     expect(byAttempt).toHaveLength(1);
   });
 
@@ -180,14 +181,14 @@ describe('DemoGateway — интеграция', () => {
     await gateway.submitObservation(buildMeasurement(attemptId, session.id, cellId), 'token', 'key');
 
     const result = await gateway.moderateObservation(
-      gateway.store.list().find((o) => o.cellId === cellId)!.id,
+      gateway.store.list().find((o: EvaluationObservation) => o.cellId === cellId)!.id,
       'hide',
       'DATA_ERROR',
     );
     expect(result.status).toBe('hidden');
     expect(result.recalculation).toBe('pending');
 
-    const hidden = gateway.store.list().find((o) => o.cellId === cellId)!;
+    const hidden = gateway.store.list().find((o: EvaluationObservation) => o.cellId === cellId)!;
     expect(hidden.status).toBe('hidden');
 
     const journal = await gateway.getModerationJournal();
@@ -200,7 +201,7 @@ describe('DemoGateway — интеграция', () => {
     });
 
     await gateway.moderateObservation(hidden.id, 'restore', 'DATA_ERROR');
-    expect(gateway.store.list().find((o) => o.cellId === cellId)!.status).toBe('active');
+    expect(gateway.store.list().find((o: EvaluationObservation) => o.cellId === cellId)!.status).toBe('active');
     expect((await gateway.getModerationJournal()).map((entry) => entry.action)).toEqual([
       'hide',
       'restore',
@@ -242,7 +243,7 @@ describe('DemoGateway — интеграция', () => {
 
     await gateway.deleteObservation(mine[0]!.id);
     expect(await gateway.getMyObservations()).toHaveLength(0);
-    expect(gateway.store.list().filter((o) => o.attemptId === attemptId)).toHaveLength(0);
+    expect(gateway.store.list().filter((o: EvaluationObservation) => o.attemptId === attemptId)).toHaveLength(0);
 
     expect(gateway.store.listDeletionEvents().length).toBeGreaterThan(0);
   });
@@ -266,7 +267,7 @@ describe('DemoGateway — интеграция', () => {
 
 
     expect(await gateway.getMyObservations()).toHaveLength(0);
-    expect(gateway.store.list().filter((o) => o.authorId === DEMO_MEMBER_ID)).toHaveLength(0);
+    expect(gateway.store.list().filter((o: EvaluationObservation) => o.authorId === DEMO_MEMBER_ID)).toHaveLength(0);
     expect(gateway.store.role).toBe('guest');
   });
 

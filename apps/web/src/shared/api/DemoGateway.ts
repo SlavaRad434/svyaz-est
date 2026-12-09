@@ -35,7 +35,7 @@ import {
 } from '@svyaz-est/contracts';
 import { buildDemoCatalog, moderationReasonLabel } from '@svyaz-est/domain';
 import { buildDemoObservations } from '@svyaz-est/domain';
-import { DemoStore } from './demo-store';
+import { DemoStore } from './DemoStore';
 
 export const DEMO_TRAFFIC_LIMIT_BYTES = 10 * 1024 * 1024;
 export const DEMO_DURATION_LIMIT_MS = 30_000;

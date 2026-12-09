@@ -1,7 +1,7 @@
 import { SegmentedControl } from '@mantine/core';
 import { useSyncExternalStore } from 'react';
 import { appState } from '@/shared/app-state/appState';
-import type { DemoRole } from '@/shared/api/demo-store';
+import type { DemoRole } from '@/shared/api/DemoStore';
 
 export function DemoRoleSwitch() {
   const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);

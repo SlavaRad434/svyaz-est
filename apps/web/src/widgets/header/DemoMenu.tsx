@@ -2,10 +2,10 @@ import { Badge, Box, Button, Popover, SegmentedControl, Stack, Text, UnstyledBut
 import { useState, useSyncExternalStore } from 'react';
 import { demoGateway, demoStore, api } from '@/shared/api/gateway';
 import { useRole } from '@/shared/app-state/roles';
-import { DemoRoleSwitch } from './demo-role-switch';
-import { QueueBadge } from './queue-badge';
+import { DemoRoleSwitch } from './DemoRoleSwitch';
+import { QueueBadge } from './QueueBadge';
 import { pendingQueue } from '@/features/test-run/queue';
-import type { DemoRole } from '@/shared/api/demo-store';
+import type { DemoRole } from '@/shared/api/DemoStore';
 
 function useQueueLength(): number {
   return useSyncExternalStore(

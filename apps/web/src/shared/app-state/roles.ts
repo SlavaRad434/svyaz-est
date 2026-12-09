@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { appState } from './appState';
-import type { DemoRole } from '@/shared/api/demo-store';
+import type { DemoRole } from '@/shared/api/DemoStore';
 
 export type { DemoRole };
 

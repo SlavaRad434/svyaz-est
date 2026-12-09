@@ -7,10 +7,10 @@ import { gateway } from '@/shared/api/gateway';
 import { appState } from '@/shared/app-state/appState';
 import { filtersToQuery, parseQuery, type PeriodDays } from '@/shared/filters/filters';
 import { FiltersPanel } from '@/widgets/map/FiltersPanel';
-import { Legend } from '@/widgets/map/legend';
-import { LegendControl } from '@/widgets/map/legend-control';
-import { ZoneCard } from '@/widgets/map/zone-card';
-import { ZoneCardContent } from '@/widgets/map/zone-card-content';
+import { Legend } from '@/widgets/map/Legend';
+import { LegendControl } from '@/widgets/map/LegendControl';
+import { ZoneCard } from '@/widgets/map/ZoneCard';
+import { ZoneCardContent } from '@/widgets/map/ZoneCardContent';
 import { MapCanvas } from '@/widgets/map/MapCanvas';
 import { useSyncExternalStore } from 'react';
 

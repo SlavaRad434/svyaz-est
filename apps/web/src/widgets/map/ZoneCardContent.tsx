@@ -6,7 +6,7 @@ import {
   STATUS_LABELS,
   reasonText,
 } from '@/shared/labels/labels';
-import type { ZoneCardContentProps } from './zone-card';
+import type { ZoneCardContentProps } from './ZoneCard';
 
 function formatMetric(value: number | null, digits: number, suffix: string): string {
   return value === null ? '—' : `${value.toFixed(digits)} ${suffix}`;

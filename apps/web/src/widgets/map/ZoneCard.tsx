@@ -1,6 +1,6 @@
 import { Card } from '@mantine/core';
 import type { CellSummary } from '@svyaz-est/contracts';
-import { ZoneCardContent } from './zone-card-content';
+import { ZoneCardContent } from './ZoneCardContent';
 
 export interface ZoneCardContentProps {
   summary: CellSummary;

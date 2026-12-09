@@ -3,7 +3,7 @@ import type {
   MeasurementInput,
   TestSession,
 } from '@svyaz-est/contracts';
-import { DEMO_METHOD_VERSION } from '@/shared/api/demo-gateway';
+import { DEMO_METHOD_VERSION } from '@/shared/api/DemoGateway';
 
 export type DemoTestOutcomePreset =
   | 'success'
