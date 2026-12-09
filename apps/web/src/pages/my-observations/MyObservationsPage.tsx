@@ -15,14 +15,13 @@ import {
 } from '@mantine/core';
 import type { OwnObservation } from '@svyaz-est/contracts';
 import { gateway } from '@/shared/api/gateway';
+import { useRole } from '@/shared/app-state/roles';
 import { appState } from '@/shared/app-state/appState';
 
 export function MyObservationsPage() {
   const navigate = useNavigate();
-  const { role, snapshotVersion: storeVersion } = useSyncExternalStore(
-    appState.subscribe,
-    appState.getSnapshot,
-  );
+  const { role, guest } = useRole();
+  const storeVersion = useSyncExternalStore(appState.subscribe, () => appState.getSnapshot().snapshotVersion);
   const [rows, setRows] = useState<OwnObservation[] | null>(null);
   const [confirmDeleteObservation, setConfirmDeleteObservation] = useState<string | null>(null);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
@@ -39,7 +38,7 @@ export function MyObservationsPage() {
   }, []);
 
   useEffect(() => {
-    if (role === 'guest') {
+    if (guest) {
       setRows(null);
       return;
     }
@@ -73,7 +72,7 @@ export function MyObservationsPage() {
     }
   }, [navigate]);
 
-  if (role === 'guest') {
+  if (guest) {
     return (
       <Stack p="md" maw={640} gap="md">
         <Title order={3}>Мои записи</Title>

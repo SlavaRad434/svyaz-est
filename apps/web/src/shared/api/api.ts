@@ -1,38 +1,30 @@
+import axios from 'axios';
+
 export const api = {
   mode: (import.meta.env.VITE_API_MODE ?? 'demo') === 'http' ? ('http' as const) : ('demo' as const),
   url: (import.meta.env.VITE_API_URL ?? 'http://localhost:3001') as string,
 
+  instance: axios.create({
+    baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3001',
+    withCredentials: true, // куки сессий ходят вместе с запросами
+  }),
+
   async get<T>(path: string, signal?: AbortSignal): Promise<T> {
-    const res = await fetch(`${this.url}${path}`, {
-      credentials: 'include',
-      signal,
-    });
-    if (!res.ok) {
-      throw new Error(`API ${res.status}: ${await safeMessage(res)}`);
-    }
-    return (await res.json()) as T;
+    const res = await this.instance.get<T>(path, { signal });
+    return res.data;
   },
 
   async post<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-    const res = await fetch(`${this.url}${path}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
-    });
-    if (!res.ok) {
-      throw new Error(`API ${res.status}: ${await safeMessage(res)}`);
-    }
-    return (await res.json()) as T;
+    const res = await this.instance.post<T>(path, body, { signal });
+    return res.data;
+  },
+
+  async postWithHeaders<T>(
+    path: string,
+    body: unknown,
+    headers: Record<string, string>,
+  ): Promise<T> {
+    const res = await this.instance.post<T>(path, body, { headers });
+    return res.data;
   },
 };
-
-async function safeMessage(res: Response): Promise<string> {
-  try {
-    const data = (await res.json()) as { message?: string };
-    return data.message ?? res.statusText;
-  } catch {
-    return res.statusText;
-  }
-}

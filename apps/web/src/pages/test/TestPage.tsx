@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Group, Loader, Progress, Select, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import type { ObservationReceipt } from '@svyaz-est/contracts';
 import { gateway } from '@/shared/api/gateway';
-import { appState } from '@/shared/app-state/appState';
+import { useRole } from '@/shared/app-state/roles';
 import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '@/shared/api/demo-gateway';
 import {
   runDemoTest,
@@ -13,7 +13,6 @@ import {
 } from '@/features/test-run/simulator';
 import { pendingQueue } from '@/features/test-run/queue';
 import { flushPendingQueue } from '@/features/test-run/delivery';
-import { useSyncExternalStore } from 'react';
 
 type Phase =
   | { name: 'idle' }
@@ -41,7 +40,7 @@ export function TestPage() {
   const [preset, setPreset] = useState<DemoTestOutcomePreset>('success');
   const [phase, setPhase] = useState<Phase>({ name: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
-  const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);
+  const { guest } = useRole();
 
   const trafficMb = Math.round(DEMO_TRAFFIC_LIMIT_BYTES / (1024 * 1024));
 
@@ -145,8 +144,8 @@ export function TestPage() {
               Лимит трафика: <b>{trafficMb} МБ</b> · Длительность: не более{' '}
               <b>{Math.round(DEMO_DURATION_LIMIT_MS / 1000)} секунд</b>
             </Text>
-            <Text size="sm" c={role === 'guest' ? 'orange' : 'blue'}>
-              {role === 'guest' ? 'Без привязки к аккаунту' : 'От имени аккаунта участника'}
+            <Text size="sm" c={guest ? 'orange' : 'blue'}>
+              {guest ? 'Без привязки к аккаунту' : 'От имени аккаунта участника'}
             </Text>
           </Group>
           <Text size="xs" c="dimmed">

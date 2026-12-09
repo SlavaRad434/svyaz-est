@@ -21,13 +21,17 @@ function emit(): void {
 
 async function refreshRole(): Promise<void> {
   try {
-    const res = await fetch(`${api.url}/auth/me`, { credentials: 'include' });
-    httpRole = res.ok ? ((await res.json()).role === 'admin' ? 'admin' : 'member') : 'guest';
+    const me = await api.get<{ role: string }>('/auth/me');
+    httpRole = isAdminRole(me.role) ? 'admin' : 'member';
   } catch {
     httpRole = 'guest';
   }
   meFetched = true;
   emit();
+}
+
+function isAdminRole(role: string): boolean {
+  return role === 'admin';
 }
 
 export const appState = {

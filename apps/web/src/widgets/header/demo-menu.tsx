@@ -1,7 +1,7 @@
 import { Badge, Box, Button, Popover, SegmentedControl, Stack, Text, UnstyledButton } from '@mantine/core';
 import { useState, useSyncExternalStore } from 'react';
 import { demoGateway, demoStore, api } from '@/shared/api/gateway';
-import { appState } from '@/shared/app-state/appState';
+import { useRole } from '@/shared/app-state/roles';
 import { DemoRoleSwitch } from './demo-role-switch';
 import { QueueBadge } from './queue-badge';
 import { pendingQueue } from '@/features/test-run/queue';
@@ -21,7 +21,7 @@ const ROLE_HINTS: Record<DemoRole, string> = {
 };
 
 export function DemoMenu() {
-  const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);
+  const { role } = useRole();
   const pending = useQueueLength();
   const [networkDown, setNetworkDown] = useState(demoGateway.failNextSubmit);
   return (

@@ -20,6 +20,7 @@ import type {
   ModerationActionEntry,
 } from '@svyaz-est/contracts';
 import { gateway } from '@/shared/api/gateway';
+import { useRole } from '@/shared/app-state/roles';
 import { appState } from '@/shared/app-state/appState';
 
 type PagePhase =
@@ -29,10 +30,8 @@ type PagePhase =
   | { name: 'error'; message: string };
 
 export function ModerationPage() {
-  const { role, snapshotVersion: storeVersion } = useSyncExternalStore(
-    appState.subscribe,
-    appState.getSnapshot,
-  );
+  const { role, guest } = useRole();
+  const storeVersion = useSyncExternalStore(appState.subscribe, () => appState.getSnapshot().snapshotVersion);
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [phase, setPhase] = useState<PagePhase>({ name: 'loading' });
   const [reasonCode, setReasonCode] = useState<string | null>(null);
@@ -90,7 +89,7 @@ export function ModerationPage() {
       <Stack p="md" maw={760} gap="md">
         <Title order={3}>Модерация</Title>
         <Alert color="red" title="Доступ запрещён">
-          Раздел доступен только администратору. Текущая роль — {role === 'guest' ? 'гость' : 'участник'}.
+          Раздел доступен только администратору. Текущая роль — {guest ? 'гость' : 'участник'}.
           Смените роль в демо-меню, чтобы увидеть панель.
         </Alert>
         <div>

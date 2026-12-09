@@ -92,19 +92,11 @@ export class HttpGateway implements DataGateway {
     _idempotencyKey: UUID,
   ): Promise<ObservationReceipt> {
     const attemptToken = this.attemptTokens.get(input.attemptId) ?? '';
-    const res = await fetch(`${api.url}/observations`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Attempt-Token': attemptToken,
-      },
-      body: JSON.stringify(input),
-    });
-    if (!res.ok) {
-      throw new Error(`API ${res.status}: ${res.statusText}`);
-    }
-    const receipt = (await res.json()) as ObservationReceipt;
+    const receipt = await api.postWithHeaders<ObservationReceipt>(
+      '/observations',
+      input,
+      { 'X-Attempt-Token': attemptToken },
+    );
     appState.bump();
     return receipt;
   }

@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { Button, Group, Title } from '@mantine/core';
 import { LoginPage } from '@/pages/login/LoginPage';
@@ -8,14 +8,11 @@ import { ModerationPage } from '@/pages/moderation/ModerationPage';
 import { MyObservationsPage } from '@/pages/my-observations/MyObservationsPage';
 import { TestPage } from '@/pages/test/TestPage';
 import { DemoMenu } from '@/widgets/header/demo-menu';
-import { demoStore } from '@/shared/api/gateway';
+import { useRole } from '@/shared/app-state/roles';
 import { flushPendingQueue } from '@/features/test-run/delivery';
 
 export function App() {
-  const role = useSyncExternalStore(
-    (listener) => demoStore.subscribe(listener),
-    () => demoStore.role,
-  );
+  const { guest } = useRole();
 
   useEffect(() => {
 
@@ -55,7 +52,7 @@ export function App() {
           >
             Модерация
           </Button>
-          {role === 'guest' ? (
+          {guest ? (
             <Button component={Link} to="/login" size="compact-md" className="tap-target">
               Войти
             </Button>

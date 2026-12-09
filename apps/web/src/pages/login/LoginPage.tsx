@@ -1,11 +1,12 @@
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, Checkbox, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { useRole } from '@/shared/app-state/roles';
 import { appState } from '@/shared/app-state/appState';
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);
+  const { role, admin } = useRole();
   const [phase, setPhase] = useState<'idle' | 'waiting'>('idle');
   const [simulateError, setSimulateError] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export function LoginPage() {
       <Group justify="space-between">
         <Title order={3}>Вход</Title>
         <Text size="sm" c="dimmed">
-          Роль: {loggedIn ? (role === 'admin' ? 'администратор' : 'участник') : 'гость'}
+          Роль: {loggedIn ? (admin ? 'администратор' : 'участник') : 'гость'}
         </Text>
       </Group>
 
