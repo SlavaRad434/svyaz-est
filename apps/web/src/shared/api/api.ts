@@ -6,7 +6,7 @@ export const api = {
 
   instance: axios.create({
     baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3001',
-    withCredentials: true, // куки сессий ходят вместе с запросами
+    withCredentials: true,
   }),
 
   async get<T>(path: string, signal?: AbortSignal): Promise<T> {
