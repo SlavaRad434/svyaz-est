@@ -7,7 +7,7 @@ import { MethodologyPage } from '@/pages/methodology/MethodologyPage';
 import { ModerationPage } from '@/pages/moderation/ModerationPage';
 import { MyObservationsPage } from '@/pages/my-observations/MyObservationsPage';
 import { TestPage } from '@/pages/test/TestPage';
-import { DemoMenu } from '@/widgets/header/DemoPanel';
+import { DemoMenu } from '@/widgets/header/demo-menu';
 import { demoStore } from '@/shared/api/gateway';
 import { flushPendingQueue } from '@/features/test-run/delivery';
 

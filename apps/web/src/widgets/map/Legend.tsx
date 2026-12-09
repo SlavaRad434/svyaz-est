@@ -1,33 +1,5 @@
-import { Button, Card, List, Popover, Text } from '@mantine/core';
-import type { CellStatus } from '@svyaz-est/contracts';
-import { STATUS_COLORS, STATUS_LABELS } from '@/shared/labels/labels';
-
-const ORDER: CellStatus[] = ['green', 'yellow', 'red', 'insufficient_data'];
-
-export function LegendList() {
-  return (
-    <List size="xs" spacing={4} listStyleType="none">
-      {ORDER.map((status) => (
-        <List.Item
-          key={status}
-          icon={
-            <span
-              style={{
-                display: 'inline-block',
-                width: 10,
-                height: 10,
-                borderRadius: 2,
-                background: STATUS_COLORS[status],
-              }}
-            />
-          }
-        >
-          {STATUS_LABELS[status]}
-        </List.Item>
-      ))}
-    </List>
-  );
-}
+import { Card, Text } from '@mantine/core';
+import { LegendList } from './legend-list';
 
 export function Legend() {
   return (
@@ -44,28 +16,5 @@ export function Legend() {
       </Text>
       <LegendList />
     </Card>
-  );
-}
-
-export function LegendControl() {
-  return (
-    <Popover position="top-end" withArrow shadow="md">
-      <Popover.Target>
-        <Button
-          className="map-overlay map-overlay--legend"
-          variant="default"
-          size="compact-xs"
-          hiddenFrom="md"
-        >
-          Легенда
-        </Button>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <Text size="xs" fw={600} mb={4}>
-          Легенда
-        </Text>
-        <LegendList />
-      </Popover.Dropdown>
-    </Popover>
   );
 }

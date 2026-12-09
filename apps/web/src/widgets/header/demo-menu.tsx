@@ -2,6 +2,8 @@ import { Badge, Box, Button, Popover, SegmentedControl, Stack, Text, UnstyledBut
 import { useState, useSyncExternalStore } from 'react';
 import { demoGateway, demoStore, api } from '@/shared/api/gateway';
 import { appState } from '@/shared/app-state/appState';
+import { DemoRoleSwitch } from './demo-role-switch';
+import { QueueBadge } from './queue-badge';
 import { pendingQueue } from '@/features/test-run/queue';
 import type { DemoRole } from '@/shared/api/demo-store';
 
@@ -17,34 +19,6 @@ const ROLE_HINTS: Record<DemoRole, string> = {
   member: 'участник',
   admin: 'администратор',
 };
-
-export function DemoRoleSwitch() {
-  const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);
-  return (
-    <SegmentedControl
-      size="xs"
-      data={[
-        { value: 'guest', label: 'Гость' },
-        { value: 'member', label: 'Участник' },
-        { value: 'admin', label: 'Админ' },
-      ]}
-      value={role}
-      onChange={(value) => appState.setRole(value as DemoRole)}
-    />
-  );
-}
-
-function QueueBadge() {
-  const pending = useQueueLength();
-  if (pending <= 0) {
-    return null;
-  }
-  return (
-    <Badge variant="light" color="orange" w="100%">
-      В очереди доставки: {pending}
-    </Badge>
-  );
-}
 
 export function DemoMenu() {
   const { role } = useSyncExternalStore(appState.subscribe, appState.getSnapshot);

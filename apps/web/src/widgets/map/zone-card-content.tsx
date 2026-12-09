@@ -1,5 +1,4 @@
-import { Alert, Badge, Button, Card, Divider, Group, List, SimpleGrid, Text } from '@mantine/core';
-import type { CellSummary } from '@svyaz-est/contracts';
+import { Alert, Badge, Button, Divider, Group, List, SimpleGrid, Text } from '@mantine/core';
 import {
   ENVIRONMENT_LABELS,
   NETWORK_LABELS,
@@ -7,30 +6,17 @@ import {
   STATUS_LABELS,
   reasonText,
 } from '@/shared/labels/labels';
+import type { ZoneCardContentProps } from './zone-card';
 
 function formatMetric(value: number | null, digits: number, suffix: string): string {
   return value === null ? '—' : `${value.toFixed(digits)} ${suffix}`;
-}
-
-interface ZoneCardProps {
-  summary: CellSummary;
-  operatorName?: string;
-  onClose: () => void;
-}
-
-export function ZoneCard({ summary, operatorName, onClose }: ZoneCardProps) {
-  return (
-    <Card className="zone-card-dock" shadow="md" padding="md" radius="md" withBorder visibleFrom="md">
-      <ZoneCardContent summary={summary} operatorName={operatorName} onClose={onClose} />
-    </Card>
-  );
 }
 
 export function ZoneCardContent({
   summary,
   operatorName,
   onClose,
-}: Omit<ZoneCardProps, 'onClose'> & { onClose?: () => void }) {
+}: Omit<ZoneCardContentProps, 'onClose'> & { onClose?: () => void }) {
   const profileName =
     summary.filters.profileCode === 'video-call' ? 'Видеозвонок' : 'Базовые задачи';
   const groupText = [
