@@ -1,9 +1,3 @@
-/**
- * Модерация (US-09) и журнал решений. Права проверяются на сервере
- * независимо от видимости кнопок (NFR-04): роль admin берётся из сессии
- * в БД, а не из запроса. Каждое решение пишется в moderation_actions
- * (единый журнал ADR-005 старой ER-редакции → сейчас §4 architecture.md).
- */
 import {
   BadRequestException,
   Body,
@@ -28,7 +22,7 @@ async function requireAdmin(req: Request): Promise<SessionUser> {
     throw new ForbiddenException({ error: 'UNAUTHORIZED', message: 'нет сессии' });
   }
   if (user.role !== 'admin') {
-    // Отрицательный тест NFR-04: запрос с чужой/не-админской сессией — 403.
+
     throw new ForbiddenException({ error: 'FORBIDDEN', message: 'требуется роль admin' });
   }
   return user;
@@ -36,8 +30,7 @@ async function requireAdmin(req: Request): Promise<SessionUser> {
 
 @Controller('admin')
 export class AdminController {
-  /** Список последних наблюдений для панели модерации. */
-  @Get('observations')
+    @Get('observations')
   async list(@Req() req: Request, @Res() res: Response): Promise<void> {
     await requireAdmin(req);
     const result = await pool.query(
@@ -52,8 +45,7 @@ export class AdminController {
     res.json({ observations: result.rows });
   }
 
-  /** Скрыть запись (только admin). Пересчёт зоны делает клиент/агрегатор. */
-  @Post('observations/:id/hide')
+    @Post('observations/:id/hide')
   @HttpCode(200)
   async hide(
     @Req() req: Request,
@@ -64,8 +56,7 @@ export class AdminController {
     await this.moderate(req, res, id, 'hide', body.reasonCode ?? '');
   }
 
-  /** Восстановить запись (только admin). */
-  @Post('observations/:id/restore')
+    @Post('observations/:id/restore')
   @HttpCode(200)
   async restore(
     @Req() req: Request,
@@ -76,8 +67,7 @@ export class AdminController {
     await this.moderate(req, res, id, 'restore', body.reasonCode ?? '');
   }
 
-  /** Журнал решений модерации (NFR-09). */
-  @Get('journal')
+    @Get('journal')
   async journal(@Req() req: Request, @Res() res: Response): Promise<void> {
     await requireAdmin(req);
     const rows = await pool.query(
@@ -114,7 +104,7 @@ export class AdminController {
       throw new BadRequestException({ error: 'VALIDATION_ERROR', message: 'неверный id' });
     }
     const nextStatus = action === 'hide' ? 'hidden' : 'active';
-    // Причина обязательна и пишется в журнал вместе с решением (US-09).
+
     const client = await pool.connect();
     try {
       await client.query('BEGIN');

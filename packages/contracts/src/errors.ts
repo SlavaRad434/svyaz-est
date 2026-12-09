@@ -1,8 +1,3 @@
-/**
- * Коды ошибок API. Источник: docs/interfaces.md §7.
- * 4xx кроме 409/422 не повторяются автоматически; 429 и 5xx — повторяются очередью.
- */
-
 export const ERROR_CODES = [
   'INVALID_JSON',
   'MISSING_IDEMPOTENCY_KEY',

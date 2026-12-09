@@ -47,8 +47,8 @@ describe('resolveCell', () => {
     );
     expect(justBeforeRight?.cellId).toBe(`${VERSION}:1:0`);
     const onRight = resolveCell(
-      // Крошечный сдвиг вправо от границы: числа с плавающей точкой не дают
-      // точного 500 м, floor должен уступить в столбец 2.
+
+
       { longitude: CENTER.longitude + 2 * sizeLon * (1 + 1e-9), latitude: CENTER.latitude },
       DEMO_GRID,
     );
@@ -92,7 +92,7 @@ describe('cellPolygon / cellCenter', () => {
   });
 
   it('центр ячейки резолвится обратно в тот же cellId', () => {
-    // Ячейки внутри пилотной границы.
+
     for (const cellId of [`${VERSION}:0:0`, `${VERSION}:-2:1`, `${VERSION}:3:-2`]) {
       const center = cellCenter(cellId, DEMO_GRID);
       expect(resolveCell(center, DEMO_GRID)?.cellId).toBe(cellId);
@@ -116,9 +116,9 @@ describe('parseCellId / formatCellId', () => {
 describe('pilotCellIds', () => {
   it('возвращает сетку полных квадратов на всю границу пилота', () => {
     const ids = pilotCellIds(DEMO_GRID);
-    // 8 км / 250 м = 32 столбца и строки; погрешность пересчёта градусов
-    // в метры может добавить по столбцу/строке с каждой стороны (floor
-    // на отрицательной границе).
+
+
+
     expect(ids.length).toBeGreaterThanOrEqual(32 * 32);
     expect(ids.length).toBeLessThanOrEqual(33 * 33);
     expect(new Set(ids).size).toBe(ids.length);

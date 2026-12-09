@@ -1,7 +1,3 @@
-/**
- * Цвет всегда сопровождается текстом (доступность); на мобильных легенда
- * в поповере, чтобы не пересекаться с баннером уведомлений.
- */
 import { Button, Card, List, Popover, Text } from '@mantine/core';
 import type { CellStatus } from '@svyaz-est/contracts';
 import { STATUS_COLORS, STATUS_LABELS } from '@/shared/labels/labels';

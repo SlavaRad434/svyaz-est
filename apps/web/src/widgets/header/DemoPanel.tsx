@@ -34,7 +34,6 @@ export function DemoRoleSwitch() {
   );
 }
 
-/** Счётчик недоставленных записей (US-12). */
 function QueueBadge() {
   const pending = useQueueLength();
   if (pending <= 0) {

@@ -1,9 +1,3 @@
-/**
- * «Мои записи» (US-10): список собственных замеров и событий ошибок,
- * удаление своего вклада и аккаунта через подтверждение.
- * Гостю раздел недоступен — нужен вход (US-05).
- * Чужие записи не показаны; удаление только своих — проверяется в шлюзе.
- */
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {

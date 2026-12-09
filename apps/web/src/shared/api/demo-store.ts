@@ -1,13 +1,8 @@
-/**
- * Демонстрационное хранилище наблюдений в памяти.
- * Изолировано от реальных данных, доступно только демо-адаптеру.
- */
 import type { EvaluationObservation } from '@svyaz-est/domain';
 import type { DeletionEventEntry, ModerationActionEntry } from '@svyaz-est/contracts';
 
 export type DemoRole = 'guest' | 'member' | 'admin';
 
-/** Демо-участник: один аккаунт для ролей member и admin. */
 export const DEMO_MEMBER_ID = '00000000-0000-4000-8000-00000000mem1'.slice(0, 36);
 
 export class DemoStore {
@@ -15,10 +10,8 @@ export class DemoStore {
   private listeners = new Set<() => void>();
   private roleValue: DemoRole = 'guest';
   private version = 0;
-  /** Журнал решений модерации (US-09, NFR-09): кто, когда, что и почему. */
-  private moderationActions: ModerationActionEntry[] = [];
-  /** Журнал удалений (US-10, NFR-05): переживает удалённые объекты. */
-  private deletionEvents: DeletionEventEntry[] = [];
+    private moderationActions: ModerationActionEntry[] = [];
+    private deletionEvents: DeletionEventEntry[] = [];
 
   constructor() {
     this.reset();
@@ -40,8 +33,7 @@ export class DemoStore {
     this.emit();
   }
 
-  /** Автор текущей роли: гость публикует без автора. */
-  get currentAuthorId(): string | null {
+    get currentAuthorId(): string | null {
     return this.roleValue === 'guest' ? null : DEMO_MEMBER_ID;
   }
 
@@ -59,8 +51,7 @@ export class DemoStore {
     this.emit();
   }
 
-  /** Массовая вставка (демо-сид): одна копия массива и одно уведомление. */
-  addAll(observations: readonly EvaluationObservation[]): void {
+    addAll(observations: readonly EvaluationObservation[]): void {
     if (observations.length === 0) {
       return;
     }
@@ -69,8 +60,7 @@ export class DemoStore {
     this.emit();
   }
 
-  /** Демо-модерация: скрыть/восстановить запись по id. */
-  setStatus(id: string, status: 'active' | 'hidden'): boolean {
+    setStatus(id: string, status: 'active' | 'hidden'): boolean {
     const index = this.observations.findIndex((o) => o.id === id);
     if (index === -1) {
       return false;
@@ -83,11 +73,7 @@ export class DemoStore {
     return true;
   }
 
-  /**
-   * US-09: решение модератора с обязательной причиной — попадает в журнал
-   * (NFR-09: кто, когда, что, почему) и меняет статус записи.
-   */
-  moderate(
+    moderate(
     observationId: string,
     action: 'hide' | 'restore',
     reasonCode: string,
@@ -118,16 +104,11 @@ export class DemoStore {
     return true;
   }
 
-  /** Журнал решений (только чтение). */
-  listModerationActions(): readonly ModerationActionEntry[] {
+    listModerationActions(): readonly ModerationActionEntry[] {
     return this.moderationActions;
   }
 
-  /**
-   * US-10: удалить свой вклад. Удаляет только владелец — чужое или гостевое
-   * удаление запрещено. Факт удаления попадает в журнал (NFR-05).
-   */
-  removeObservation(observationId: string, requesterId: string | null): boolean {
+    removeObservation(observationId: string, requesterId: string | null): boolean {
     const target = this.observations.find((o) => o.id === observationId);
     if (!target || target.authorId === null || target.authorId !== requesterId) {
       return false;
@@ -147,12 +128,7 @@ export class DemoStore {
     return true;
   }
 
-  /**
-   * US-10: удалить аккаунт — все его записи уходят из активной выдачи,
-   * сессия завершается (роль возвращается в гостя). Возвращает число
-   * удалённых записей.
-   */
-  deleteAccount(accountId: string): number {
+    deleteAccount(accountId: string): number {
     const own = this.observations.filter((o) => o.authorId === accountId);
     this.observations = this.observations.filter((o) => o.authorId !== accountId);
     this.deletionEvents = [
@@ -170,13 +146,11 @@ export class DemoStore {
     return own.length;
   }
 
-  /** Журнал удалений (только чтение). */
-  listDeletionEvents(): readonly DeletionEventEntry[] {
+    listDeletionEvents(): readonly DeletionEventEntry[] {
     return this.deletionEvents;
   }
 
-  /** Демо-помощник: «вчерашние» гостевые замеры в ячейку (для быстрой окраски). */
-  simulateHistoricalGuests(cellId: string, count: number, daysAgo: number, now: Date): void {
+    simulateHistoricalGuests(cellId: string, count: number, daysAgo: number, now: Date): void {
     for (let i = 0; i < count; i += 1) {
       const suffix = `${Date.now()}-${i}-${daysAgo}`;
       this.add({

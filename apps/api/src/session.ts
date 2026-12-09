@@ -1,7 +1,3 @@
-/**
- * Сессии: opaque-токен в httpOnly-куке, в БД — только SHA-256 хэш
- * (ADR-004). Отзыв мгновенный: revoked_at проверяется при каждом запросе.
- */
 import { createHash, randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { parse as parseCookie } from 'cookie';
@@ -19,7 +15,6 @@ export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-/** Создать сессию и поставить куку. Возвращает сам токен (для отладки). */
 export async function createSession(res: Response, userId: string): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + config.sessionTtlMs);
@@ -30,7 +25,7 @@ export async function createSession(res: Response, userId: string): Promise<stri
   res.cookie(config.sessionCookieName, token, {
     httpOnly: true,
     sameSite: 'lax',
-    // Secure ставится на HTTPS; локальная разработка — http, поэтому off.
+
     secure: false,
     maxAge: config.sessionTtlMs,
     path: '/',
@@ -38,7 +33,6 @@ export async function createSession(res: Response, userId: string): Promise<stri
   return token;
 }
 
-/** Найти пользователя по сессионной куке. Нет/истекла/отозвана — null. */
 export async function getSessionUser(req: Request): Promise<SessionUser | null> {
   const cookies = parseCookie(req.headers.cookie ?? '');
   const token = cookies[config.sessionCookieName];
@@ -70,7 +64,6 @@ export async function getSessionUser(req: Request): Promise<SessionUser | null> 
   };
 }
 
-/** Выход: пометить сессию отозванной (мгновенно), очистить куку. */
 export async function revokeSession(req: Request, res: Response): Promise<void> {
   const cookies = parseCookie(req.headers.cookie ?? '');
   const token = cookies[config.sessionCookieName];

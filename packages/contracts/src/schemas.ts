@@ -1,9 +1,3 @@
-/**
- * Runtime-схемы zod для входных DTO.
- * Правила docs/interfaces.md §7: неизвестные поля запрещены
- * (включая переданный authorId), числа конечны, скорости положительны,
- * RTT неотрицателен.
- */
 import { z } from 'zod';
 
 const uuid = z.string().uuid();
@@ -27,9 +21,7 @@ const metadataProvenanceSchema = z
   })
   .strict();
 
-/** Положительная конечная скорость, Мбит/с: пропуск не равен нулю. */
 const speedMbps = z.number().finite().positive();
-/** Неотрицательное конечное время, мс. */
 const nonNegativeMs = z.number().finite().nonnegative();
 
 const metadataShape = {

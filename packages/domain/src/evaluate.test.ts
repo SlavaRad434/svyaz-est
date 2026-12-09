@@ -7,7 +7,7 @@ const NOW = '2026-11-11T12:00:00.000Z';
 const MIN = 60_000;
 const DAY = 86_400_000;
 const CELL = 'demo-izh-v1:0:0';
-// Замеры происходят строго раньше periodTo = now: по умолчанию минуту назад.
+
 const DEFAULT_OCCURRED = new Date(Date.parse(NOW) - MIN).toISOString();
 
 const DEFAULT_FILTERS: CellFilters = {
@@ -73,7 +73,6 @@ function evaluate(observations: EvaluationObservation[], overrides: Partial<Eval
   });
 }
 
-/** 5 замеров за 2 даты от разных авторов: минимально достаточная выборка. */
 function sufficientSet(count = 5): EvaluationObservation[] {
   return Array.from({ length: count }, (_, i) =>
     measurement({
@@ -124,8 +123,8 @@ describe('evaluateCell — достаточность', () => {
 });
 
 describe('evaluateCell — пороги цвета', () => {
-  // Точная проверка границ: одинаковый timestamp у всех замеров — равные веса;
-  // достаточность ослаблена, чтобы проверять именно порог доли.
+
+
   const THRESHOLD_CONFIG = { ...DEFAULT_METHODOLOGY, minSamples: 1, minDates: 1 };
 
   function setWithFailed(failedCount: number, total = 5): EvaluationObservation[] {
@@ -134,7 +133,7 @@ describe('evaluateCell — пороги цвета', () => {
         authorId: `author-thr${i}`,
         metrics:
           i < failedCount
-            ? { downloadMbps: 0.5, uploadMbps: 0.2, rttMs: 400 } // не проходит basic
+            ? { downloadMbps: 0.5, uploadMbps: 0.2, rttMs: 400 }
             : { downloadMbps: 20, uploadMbps: 8, rttMs: 60 },
       }),
     );
@@ -165,7 +164,7 @@ describe('evaluateCell — пороги цвета', () => {
       measurement({
         authorId: `author-video${i}`,
         occurredAt: new Date(Date.parse(NOW) - (i % 2) * DAY - MIN).toISOString(),
-        // Проходит basic, но не video-call (download < 5).
+
         metrics: { downloadMbps: 3, uploadMbps: 3.5, rttMs: 100 },
       }),
     );
@@ -221,7 +220,7 @@ describe('evaluateCell — веса', () => {
     ];
     const summary = evaluate(observations);
     expect(summary.status).toBe('green');
-    // Простое среднее = 30; веса смещают к свежим низким значениям.
+
     expect(summary.metrics.downloadMbps).toBeGreaterThan(25);
     expect(summary.metrics.downloadMbps).toBeLessThan(30);
     expect(summary.metrics.rttMs).toBeGreaterThan(0);
@@ -254,7 +253,7 @@ describe('evaluateCell — дедупликация', () => {
     const summary = evaluate([
       measurement({ authorId: 'author-tie', id: 'obs-0001', metrics: { downloadMbps: 30, uploadMbps: 8, rttMs: 60 } }),
       measurement({ authorId: 'author-tie', id: 'obs-0002', metrics: { downloadMbps: 10, uploadMbps: 8, rttMs: 60 } }),
-      // Вторая дата — иначе выборка недостаточна и метрики не считаются.
+
       ...Array.from({ length: 2 }, (_, i) => measurement({ authorId: `author-c${i}` })),
       ...Array.from({ length: 2 }, (_, i) =>
         measurement({
@@ -264,7 +263,7 @@ describe('evaluateCell — дедупликация', () => {
       ),
     ]);
     expect(summary.sampleCount).toBe(5);
-    // Вчерашние замеры весят чуть меньше: считаем ожидание по формуле веса.
+
     const wToday = 1;
     const wYesterday = Math.pow(2, -1 / 14);
     const expected =
@@ -326,7 +325,7 @@ describe('evaluateCell — дедупликация', () => {
 
 describe('evaluateCell — период и старение', () => {
   it('период — полуинтервал: замер в точке periodFrom включён, в точке periodTo — нет', () => {
-    // periodFrom внутри окна методики, чтобы проверять именно границу периода.
+
     const fromFilters = {
       ...DEFAULT_FILTERS,
       periodFrom: new Date(Date.parse(NOW) - 10 * DAY).toISOString(),
@@ -365,7 +364,7 @@ describe('evaluateCell — скрытые записи и события оши�
       measurement({ authorId: 'author-hidden', status: 'hidden' }),
     ];
     expect(evaluate(observations).sampleCount).toBe(5);
-    // Скрываем ещё одну — выборка становится недостаточной.
+
     observations[0]!.status = 'hidden';
     const after = evaluate(observations);
     expect(after.sampleCount).toBe(4);

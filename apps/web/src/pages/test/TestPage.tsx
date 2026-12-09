@@ -1,8 +1,3 @@
-/**
- * Данные заполняются автоматически; редактируемых полей нет. Отмена не
- * создаёт события ошибки; US-12: при разрыве сети запись остаётся
- * в локальной очереди и доставляется повторно.
- */
 import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Group, Loader, Progress, Select, SimpleGrid, Stack, Text, Title } from '@mantine/core';
@@ -30,8 +25,7 @@ type Phase =
       result: DemoTestResult;
       receipt: ObservationReceipt | null;
       submitError: string | null;
-      /** Записи, оставшиеся в локальной очереди (US-12). */
-      pending: number;
+            pending: number;
     };
 
 const OUTCOME_PRESETS = [
@@ -77,12 +71,12 @@ export function TestPage() {
         return;
       }
       if (result.kind === 'local-only') {
-        // Локальный результат: публикация на карте невозможна.
+
         setPhase({ name: 'done', result, receipt: null, submitError: null, pending: pendingQueue.list().length });
         return;
       }
-      // US-12: сначала локальное сохранение, затем попытка доставки. Повтор
-      // доставки идёт с теми же attemptToken и ключом — дубля не будет.
+
+
       pendingQueue.enqueue({
         input: result.input,
         attemptToken,
@@ -114,8 +108,7 @@ export function TestPage() {
 
   const reset = useCallback(() => setPhase({ name: 'idle' }), []);
 
-  /** Повторная волна доставки очереди (кнопка «Доставить сейчас»). */
-  const retryDelivery = useCallback(async () => {
+    const retryDelivery = useCallback(async () => {
     let receipt: ObservationReceipt | null = null;
     try {
       await flushPendingQueue((value) => {

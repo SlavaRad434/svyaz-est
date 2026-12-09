@@ -1,8 +1,3 @@
-/**
- * Остальные ручки контракта DataGateway: сетка, справочник, карточка зоны,
- * тестовые сессии («билеты» на измерение), свои записи и удаление
- * аккаунта (US-10).
- */
 import {
   BadRequestException,
   Body,
@@ -98,20 +93,17 @@ const OBSERVATION_SELECT = `SELECT id, kind, attempt_id, test_session_id, author
 
 @Controller()
 export class MiscController {
-  /** Параметры сетки (ADR-002: фиксированная базовая сетка на сервере). */
-  @Get('grid')
+    @Get('grid')
   grid(@Res() res: Response): void {
     res.json(DEMO_GRID);
   }
 
-  /** Справочники: операторы, условия, причины модерации. */
-  @Get('catalog')
+    @Get('catalog')
   catalog(@Res() res: Response): void {
     res.json(buildDemoCatalog(DEMO_GRID.gridVersion));
   }
 
-  /** Карточка зоны (US-04): оценка одной ячейки по фильтрам запроса. */
-  @Get('cells/:id/summary')
+    @Get('cells/:id/summary')
   async cellSummary(
     @Param('id') cellId: string,
     @Query() query: SummaryQuery,
@@ -141,12 +133,7 @@ export class MiscController {
     );
   }
 
-  /**
-   * Тестовая сессия — «билет» на измерение (US-06, NFR-11): сервер выдаёт
-   * attemptToken (клиент хранит и прикладывает к отправке), лимиты
-   * трафика и времени. Авторство фиксируется в момент выдачи.
-   */
-  @Post('test-sessions')
+    @Post('test-sessions')
   @HttpCode(201)
   async createTestSession(
     @Req() req: Request,
@@ -192,14 +179,13 @@ export class MiscController {
       acceptUntil: new Date(now + DEMO_ACCEPT_MS).toISOString(),
       trafficLimitBytes: trafficLimit,
       durationLimitMs: DEMO_DURATION_MS,
-      // Токен попытки возвращается клиенту для подписи отправки (прототип;
-      // хранится на сервере только как хэш).
+
+
       attemptToken,
     });
   }
 
-  /** Свои записи участника (US-10). */
-  @Get('me/observations')
+    @Get('me/observations')
   async myObservations(@Req() req: Request, @Res() res: Response): Promise<void> {
     const user = await getSessionUser(req);
     if (!user) {
@@ -228,8 +214,7 @@ export class MiscController {
     });
   }
 
-  /** Удалить свой вклад (US-10): владелец проверяется по сессии. */
-  @Post('me/observations/:id/delete')
+    @Post('me/observations/:id/delete')
   @HttpCode(200)
   async deleteObservation(
     @Req() req: Request,
@@ -268,8 +253,7 @@ export class MiscController {
     }
   }
 
-  /** Удалить аккаунт и все свои записи (US-10, NFR-05). */
-  @Post('me/account/delete')
+    @Post('me/account/delete')
   @HttpCode(200)
   async deleteAccount(@Req() req: Request, @Res() res: Response): Promise<void> {
     const user = await getSessionUser(req);
@@ -279,8 +263,8 @@ export class MiscController {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      // Записи обезличиваются (author_id → NULL), а не удаляются: агрегаты
-      // сохраняют ценность, личная связь теряется (NFR-05).
+      // Записи обезличиваются (author_id → NULL), а не удаляются (NFR-05).
+
       await client.query('UPDATE observations SET author_id = NULL WHERE author_id = $1', [
         user.userId,
       ]);
@@ -293,7 +277,7 @@ export class MiscController {
       await client.query('DELETE FROM sessions WHERE user_id = $1', [user.userId]);
       await client.query('DELETE FROM users WHERE id = $1', [user.userId]);
       await client.query('COMMIT');
-      // Сессия удалена из БД — кука мертва (lookup не найдёт).
+
       res.clearCookie(config.sessionCookieName, { path: '/' });
       res.json({ requestId: randomBytes(16).toString('hex'), status: 'accepted' });
     } catch (error) {

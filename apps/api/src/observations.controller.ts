@@ -1,9 +1,3 @@
-/**
- * Приём наблюдений (ADR-002/003): валидация входа zod-схемами из
- * packages/contracts (тот же контракт, что валидирует демо-адаптер),
- * авторство берётся из сессии — поле authorId в схеме отсутствует
- * физически, гость сохраняется с author_id = NULL (US-06, US-11).
- */
 import { BadRequestException, Body, Controller, HttpCode, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import {
@@ -24,7 +18,7 @@ export class ObservationsController {
     @Res() res: Response,
     @Body() body: AnyInput,
   ): Promise<void> {
-    // Kind определяется формой DTO: событие ошибки содержит stage/errorCode.
+
     const isFailure = 'stage' in body;
     const parsed = isFailure
       ? failureEventInputSchema.safeParse(body)
@@ -38,7 +32,7 @@ export class ObservationsController {
     const user = await getSessionUser(req);
     const input = parsed.data as AnyInput;
 
-    // Атомарная запись (ADR-002): замер + квитанция в одной транзакции.
+
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -56,7 +50,7 @@ export class ObservationsController {
          RETURNING id`,
         [
           input.attemptId,
-          user?.userId ?? null, // гость: author_id = NULL (ADR-004)
+          user?.userId ?? null, // гость: author_id = NULL // гость: author_id = NULL (ADR-004)
           input.cellId,
           input.gridVersion,
           isFailure ? 'failure-event' : 'measurement',
@@ -84,8 +78,8 @@ export class ObservationsController {
         ],
       );
       const observationId = inserted.rows[0]!.id;
-      // Квитанция как подтверждение приёма (идемпотентность: повтор
-      // с тем же attempt_id вернёт ту же запись, дубля нет — US-12).
+
+
       await client.query(
         `INSERT INTO receipts (observation_id) VALUES ($1) ON CONFLICT (observation_id) DO NOTHING`,
         [observationId],

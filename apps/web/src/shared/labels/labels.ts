@@ -1,7 +1,3 @@
-/**
- * Текстовые подписи статусов и причин: статус всегда сопровождается текстом
- * (docs/wireframes/README.md), коды не показываются пользователю без расшифровки.
- */
 import type { CellStatus } from '@svyaz-est/contracts';
 
 export const STATUS_LABELS: Record<CellStatus, string> = {

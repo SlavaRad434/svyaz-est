@@ -1,8 +1,3 @@
-/**
- * Конфигурация методики оценки «2-guest-draft».
- * Источник: docs/interfaces.md §8, docs/implementation-plan.md §5.
- * Стартовые параметры — гипотезы до полевой калибровки.
- */
 import type { ProfileCode } from '@svyaz-est/contracts';
 
 export interface TaskProfileThresholds {
@@ -14,25 +9,14 @@ export interface TaskProfileThresholds {
 
 export interface MethodologyConfig {
   methodologyVersion: string;
-  /** Окно учёта замеров, дней. */
-  windowDays: number;
-  /** Полураспад веса замера, дней: вес = 2^(−возраст/полураспад). */
-  halfLifeDays: number;
-  /** Минимум учтённых замеров из разных тестовых сессий. */
-  minSamples: number;
-  /** Минимум разных дат среди учтённых замеров. */
-  minDates: number;
-  /** Доля прошедших профиль для зелёного статуса (включительно). */
-  greenShare: number;
-  /** Доля для жёлтого статуса (включительно), ниже — красный. */
-  yellowShare: number;
-  /**
-   * Доверять ли vpn: unknown. По умолчанию нет: запись исключается
-   * с UNVERIFIED_METADATA (docs/interfaces.md §5).
-   */
-  trustUnknownVpn: boolean;
-  /** Фиксированный сдвиг часового пояса пилота для границ суток, минут. */
-  pilotUtcOffsetMinutes: number;
+    windowDays: number;
+    halfLifeDays: number;
+    minSamples: number;
+    minDates: number;
+    greenShare: number;
+    yellowShare: number;
+    trustUnknownVpn: boolean;
+    pilotUtcOffsetMinutes: number;
   profiles: Record<ProfileCode, TaskProfileThresholds>;
 }
 
@@ -47,7 +31,7 @@ export const DEFAULT_METHODOLOGY: MethodologyConfig = {
   greenShare: 0.8,
   yellowShare: 0.5,
   trustUnknownVpn: false,
-  // Ижевск, фиксированный сдвиг без перехода на летнее время.
+
   pilotUtcOffsetMinutes: 240,
   profiles: {
     basic: {
@@ -65,7 +49,6 @@ export const DEFAULT_METHODOLOGY: MethodologyConfig = {
   },
 };
 
-/** Коды причин в CellSummary.reasonCodes. */
 export const REASON_CODES = {
   INSUFFICIENT_SAMPLES: 'INSUFFICIENT_SAMPLES',
   INSUFFICIENT_DATES: 'INSUFFICIENT_DATES',

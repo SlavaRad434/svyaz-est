@@ -1,7 +1,3 @@
-/**
- * Состояния различимы: загрузка / нет наблюдений / ошибка данных (баннер)
- * и ошибка карты (в MapCanvas) — второе не маскируется под первое.
- */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Drawer, Group, Loader, Text } from '@mantine/core';
@@ -30,8 +26,7 @@ export function MapPage() {
   const [dataError, setDataError] = useState<string | null>(null);
   const [summary, setSummary] = useState<CellSummary | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  /** Видимая область: сетка нарезается под окно (≈10 колонок по ширине). */
-  const [viewport, setViewport] = useState<Bbox | null>(null);
+    const [viewport, setViewport] = useState<Bbox | null>(null);
 
   useEffect(() => {
     let cancelled = false;

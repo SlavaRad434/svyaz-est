@@ -1,7 +1,3 @@
-/**
- * Публичные данные без авторов и точного времени события (приватность);
- * контент общий для док-карточки на десктопе и Drawer-а на мобильных.
- */
 import { Alert, Badge, Button, Card, Divider, Group, List, SimpleGrid, Text } from '@mantine/core';
 import type { CellSummary } from '@svyaz-est/contracts';
 import {

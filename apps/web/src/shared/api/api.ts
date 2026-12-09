@@ -1,8 +1,3 @@
-/**
- * Точка интеграции с сервером: режим работы и тонкий fetch-хелпер.
- * VITE_API_MODE=http переключает приложение с демо-адаптера на сервер
- * (ADR-001: тот же контракт DataGateway, другая реализация).
- */
 export const api = {
   mode: (import.meta.env.VITE_API_MODE ?? 'demo') === 'http' ? ('http' as const) : ('demo' as const),
   url: (import.meta.env.VITE_API_URL ?? 'http://localhost:3001') as string,

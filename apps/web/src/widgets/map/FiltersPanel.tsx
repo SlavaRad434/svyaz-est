@@ -1,7 +1,3 @@
-/**
- * Единое состояние фильтров для карты и карточки; применение мгновенное.
- * onApply — кнопка «Готово» для закрытия drawer-а на мобильных.
- */
 import { Button, SegmentedControl, Select, Stack, Title } from '@mantine/core';
 import type { CellFilters } from '@svyaz-est/contracts';
 import { PERIOD_PRESETS, type PeriodDays } from '@/shared/filters/filters';

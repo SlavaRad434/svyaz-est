@@ -1,8 +1,3 @@
-/**
- * HTTP-реализация контракта DataGateway (ADR-001): все вызовы уходят
- * на apps/api, данные — из PostgreSQL, оценка зон — evaluateCell на
- * сервере. Структуры ответов сервера совпадают с контрактами.
- */
 import type {
   Bbox,
   CatalogResponse,
@@ -27,8 +22,7 @@ import { api } from '@/shared/api/api';
 import { appState } from '@/shared/app-state/appState';
 
 export class HttpGateway implements DataGateway {
-  /** Токены попыток по attemptId (выдаются сервером в /test-sessions). */
-  private readonly attemptTokens = new Map<UUID, string>();
+    private readonly attemptTokens = new Map<UUID, string>();
 
   async getGrid(): Promise<GridConfig> {
     return api.get<GridConfig>('/grid');
@@ -86,7 +80,7 @@ export class HttpGateway implements DataGateway {
       trafficLimitBytes: input.trafficLimitBytes,
     });
     this.attemptTokens.set(input.attemptId, response.attemptToken);
-    // Поля attemptToken не входит в контракт TestSession — снимаем.
+
     const { attemptToken: _drop, ...session } = response;
     void _drop;
     return session;
@@ -152,7 +146,7 @@ export class HttpGateway implements DataGateway {
     return api.post<{ requestId: UUID; status: 'accepted' }>('/me/account/delete');
   }
 
-  // Сигнатура контракта требует signal — игнорируем в этой реализации.
+
   voidSignal(_signal?: AbortSignal): void {
     void _signal;
   }

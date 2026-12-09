@@ -1,11 +1,3 @@
-/**
- * Сетка квадратов 250×250 м. docs/interfaces.md §3.
- *
- * Демо-допущение (фиксируется для прототипа, пилот и проекция ещё выбираются):
- * локальная равнопромежуточная проекция вокруг центра пилота с поправкой
- * cos(широта центра). Погрешность размера квадрата на местности — доли
- * процента в пределах города, документирована в README.
- */
 import type { GeoPoint, GridConfig } from '@svyaz-est/contracts';
 
 const EARTH_RADIUS_M = 6371008.8;
@@ -17,13 +9,11 @@ export interface CellRef {
 }
 
 export interface CellPolygon {
-  /** Замкнутое кольцо [longitude, latitude], WGS84, порядок GeoJSON. */
-  ring: [number, number][];
+    ring: [number, number][];
 }
 
 export class GridError extends Error {}
 
-/** cellId = gridVersion:column:row; column/row могут быть отрицательными. */
 export function parseCellId(cellId: string): CellRef {
   const parts = cellId.split(':');
   if (parts.length !== 3) {
@@ -88,10 +78,6 @@ function insideBbox(point: GeoPoint, bbox: [number, number, number, number]): bo
   );
 }
 
-/**
- * Координаты → индексы ячейки без проверки пилотной границы.
- * Сетка формально бесконечна; принадлежность пилоту проверяется отдельно.
- */
 export function cellIndexAt(point: GeoPoint, grid: GridConfig): { column: number; row: number } {
   const { x, y } = toLocalMeters(point, grid);
   return {
@@ -100,11 +86,6 @@ export function cellIndexAt(point: GeoPoint, grid: GridConfig): { column: number
   };
 }
 
-/**
- * Координаты → ячейка. Вычисление выполняется только на устройстве.
- * Ячейка включает левую/нижнюю границу и исключает правую/верхнюю.
- * Точка вне пилотной границы → null (публикация невозможна).
- */
 export function resolveCell(
   point: GeoPoint,
   grid: GridConfig,
@@ -119,7 +100,6 @@ export function resolveCell(
   };
 }
 
-/** Геометрия ячейки для карты: замкнутый полигон WGS84. */
 export function cellPolygon(cellId: string, grid: GridConfig): CellPolygon {
   const { column, row } = parseCellId(cellId);
   const size = grid.cellSizeMeters;
@@ -150,12 +130,11 @@ export function cellCenter(cellId: string, grid: GridConfig): GeoPoint {
   return fromLocalMeters(cx, cy, grid);
 }
 
-/** Все ячейки, пересекающие пилотную границу (полные квадраты). */
 export function pilotCellIds(grid: GridConfig): string[] {
   const [west, south, east, north] = grid.pilotBoundary;
-  // Граница пилота — полуинтервал для точек, но по клеткам сохраняются
-  // полные квадраты, пересекающие территорию, поэтому правая/верхняя
-  // граница входит в диапазон floor без исключающего сдвига.
+
+
+
   const sw = toLocalMeters({ longitude: west, latitude: south }, grid);
   const ne = toLocalMeters({ longitude: east, latitude: north }, grid);
   const colFrom = Math.floor((sw.x - grid.originEasting) / grid.cellSizeMeters);
@@ -171,17 +150,14 @@ export function pilotCellIds(grid: GridConfig): string[] {
   return ids;
 }
 
-/** Горизонтальный размер отрезка долготы в метрах проекции сетки. */
 export function lonSpanMeters(dLonDeg: number, grid: GridConfig): number {
   return dLonDeg * projectionParams(grid).metersPerDegreeLon;
 }
 
-/** Вертикальный размер отрезка широты в метрах проекции сетки. */
 export function latSpanMeters(dLatDeg: number, grid: GridConfig): number {
   return dLatDeg * projectionParams(grid).metersPerDegreeLat;
 }
 
-/** Копия конфигурации с другим размером квадрата (динамическое окно карты). */
 export function withCellSize(grid: GridConfig, cellSizeMeters: number): GridConfig {
   return { ...grid, cellSizeMeters };
 }

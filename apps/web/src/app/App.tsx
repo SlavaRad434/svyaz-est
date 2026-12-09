@@ -1,9 +1,3 @@
-/**
- * Корень приложения: шапка с демо-меню и область контента с прокруткой.
- * При старте доставляются записи, оставшиеся в локальной очереди (US-12):
- * «повтор отправки при открытом приложении» без участия пользователя.
- * В шапке — «Войти» для гостя и «Мои записи» для участника (US-05/10).
- */
 import { useEffect, useSyncExternalStore } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
 import { Button, Group, Title } from '@mantine/core';
@@ -24,7 +18,7 @@ export function App() {
   );
 
   useEffect(() => {
-    // US-12: повторная доставка сохранённых записей при открытии приложения.
+
     void flushPendingQueue();
   }, []);
 

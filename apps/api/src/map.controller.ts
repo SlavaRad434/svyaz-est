@@ -1,12 +1,3 @@
-/**
- * Оценки зон на сервере (US-08): наблюдения читаются из PostgreSQL,
- * строки превращаются в EvaluationObservation и прогоняются через тот же
- * evaluateCell из packages/domain, что использует клиентский демо-адаптер —
- * второй потребитель ядра, обещанный в ADR-001, становится фактом.
- *
- * Сетка фиксированная 250 м (базовая; на сервере только она), окно задаётся
- * bbox'ом видимой области. Сид демо-данных — npm run seed (apps/api).
- */
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import {
@@ -103,8 +94,8 @@ export class MapController {
     const nowIso = new Date().toISOString();
     const periodFromIso = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
-    // Дефолты совпадают с клиентскими (apps/web/src/lib/filters.ts):
-    // «МТС / 4G / улица / базовая задача», период 30 дней.
+    // Дефолты совпадают с клиентскими (lib/filters.ts):
+
     const filters: CellFilters = {
       operatorId: query.operatorId ?? 'operator-mts',
       networkType: (query.networkType as CellFilters['networkType']) ?? '4g',
@@ -136,7 +127,7 @@ export class MapController {
       }
     }
 
-    // Окно фиксированной базовой сетки, попадающее в bbox.
+
     const grid = DEMO_GRID;
     const top = cellIndexAt({ longitude: west, latitude: north }, grid);
     const bottom = cellIndexAt({ longitude: east, latitude: south }, grid);

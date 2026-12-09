@@ -1,13 +1,3 @@
-/**
- * Демонстрационная реализация DataGateway.
- *
- * Карта динамическая: getMapCells нарезает видимую область (bbox) на квадраты —
- * около TARGET_COLUMNS колонок по ширине, ряды добиваются покрытие высоты.
- * Ребро квадрата подбирается из окна и меняется при зумировании; данные
- * демо сидят на базовой решётке 250 м и перегруппировываются по геометрии.
- * Оценки пересчитываются по текущему хранилищу — новые замеры перекрашивают
- * ячейки без перезагрузки. Расчёт — чистое ядро packages/domain.
- */
 import {
   cellCenter,
   cellIndexAt,
@@ -47,18 +37,14 @@ import { buildDemoCatalog, moderationReasonLabel } from '@svyaz-est/domain';
 import { buildDemoObservations } from '@svyaz-est/domain';
 import { DemoStore } from './demo-store';
 
-/** Демо-лимиты тестовой сессии. */
 export const DEMO_TRAFFIC_LIMIT_BYTES = 10 * 1024 * 1024;
 export const DEMO_DURATION_LIMIT_MS = 30_000;
 export const DEMO_METHOD_VERSION = '1';
 
-/** Желаемое число колонок сетки по ширине экрана. */
 const TARGET_COLUMNS = 10;
 
-/** Ребро округляется до 10 м: стабильные индексы при микро-изменениях окна. */
 const EDGE_STEP_METERS = 10;
 
-/** Минимальное ребро: на сильном зуме не мельчим бесконечно. */
 const MIN_EDGE_METERS = 100;
 
 interface DemoTestSession {
@@ -72,10 +58,8 @@ export class DemoGateway implements DataGateway {
   private readonly sessions = new Map<UUID, DemoTestSession>();
   private readonly sessionByKey = new Map<string, DemoTestSession>();
   private readonly receipts = new Map<string, ObservationReceipt>();
-  /** Имитация разрыва сети: следующая отправка упадёт (демонстрация US-12). */
-  failNextSubmit = false;
-  /** Кэш группировки: пересбор нужен только при смене ребра или данных. */
-  private groupCache: {
+    failNextSubmit = false;
+    private groupCache: {
     edgeMeters: number;
     storeVersion: number;
     byCell: Map<string, EvaluationObservation[]>;
@@ -147,8 +131,7 @@ export class DemoGateway implements DataGateway {
     });
   }
 
-  /** US-09: список записей для панели модерации (без авторов и координат). */
-  async getAdminObservations(): Promise<AdminObservation[]> {
+    async getAdminObservations(): Promise<AdminObservation[]> {
     return this.store.list().map((observation) => ({
       id: observation.id,
       cellId: observation.cellId,
@@ -163,8 +146,7 @@ export class DemoGateway implements DataGateway {
     }));
   }
 
-  /** US-09: скрыть/восстановить запись. Не админ получает отказ (NFR-04). */
-  async moderateObservation(
+    async moderateObservation(
     observationId: UUID,
     action: ModerationAction,
     reasonCode: string,
@@ -184,13 +166,11 @@ export class DemoGateway implements DataGateway {
     };
   }
 
-  /** US-09 / NFR-09: журнал решений модерации. */
-  async getModerationJournal(): Promise<ModerationActionEntry[]> {
+    async getModerationJournal(): Promise<ModerationActionEntry[]> {
     return [...this.store.listModerationActions()];
   }
 
-  /** US-10: собственные записи участника; гость не имеет истории. */
-  async getMyObservations(): Promise<OwnObservation[]> {
+    async getMyObservations(): Promise<OwnObservation[]> {
     const authorId = this.store.currentAuthorId;
     if (authorId === null) {
       return [];
@@ -210,8 +190,7 @@ export class DemoGateway implements DataGateway {
       }));
   }
 
-  /** US-10: удалить свой вклад; чужое удаление запрещено (NFR-04). */
-  async deleteObservation(observationId: UUID): Promise<void> {
+    async deleteObservation(observationId: UUID): Promise<void> {
     const requesterId = this.store.currentAuthorId;
     if (requesterId === null) {
       throw new Error('DEMO_FORBIDDEN: гость не может удалять записи, требуется вход');
@@ -222,8 +201,7 @@ export class DemoGateway implements DataGateway {
     }
   }
 
-  /** US-10: удалить аккаунт со всеми своими записями и завершить сессию. */
-  async deleteAccount(): Promise<{ requestId: UUID; status: 'accepted' }> {
+    async deleteAccount(): Promise<{ requestId: UUID; status: 'accepted' }> {
     const accountId = this.store.currentAuthorId;
     if (accountId === null) {
       throw new Error('DEMO_FORBIDDEN: гость не имеет аккаунта');
@@ -237,8 +215,8 @@ export class DemoGateway implements DataGateway {
     token: string,
     idempotencyKey: UUID,
   ): Promise<TestSession> {
-    // Повтор создания сессии с тем же ключом возвращает ту же сессию
-    // с первоначальным авторством (docs/interfaces.md §6).
+
+
     const existingSession = this.sessionByKey.get(idempotencyKey);
     if (existingSession) {
       return existingSession.session;
@@ -300,9 +278,9 @@ export class DemoGateway implements DataGateway {
       kind: isFailure ? 'failure-event' : 'measurement',
       attemptId: input.attemptId,
       testSessionId: input.testSessionId,
-      // Авторство фиксируется при создании сессии и не меняется после входа.
+
       authorId: demoSession ? demoSession.authorId : null,
-      // Событие ошибки без ячейки не публикуется на карте.
+
       cellId: input.cellId ?? '__no_cell__',
       occurredAt: input.occurredAt,
       status: 'active',
@@ -328,22 +306,14 @@ export class DemoGateway implements DataGateway {
     return receipt;
   }
 
-  /**
-   * Динамическое окно по видимой области. Ребро подбирается из ширины так,
-   * чтобы по горизонтали помещалось около TARGET_COLUMNS квадратов; ряды
-   * нарезаются до полного покрытия высоты. Округление ребра до 10 м держит
-   * индексы стабильными при микро-изменениях окна. Без bbox — область пилота.
-   * Решётка формально бесконечна: окно строится из индексов независимо от
-   * пилотной границы, данные за её пределами просто отсутствуют.
-   */
-  private viewportWindow(bbox?: Bbox): { grid: GridConfig; cellIds: string[] } {
+    private viewportWindow(bbox?: Bbox): { grid: GridConfig; cellIds: string[] } {
     const [west, south, east, north] = bbox ?? DEMO_GRID.pilotBoundary;
     const widthMeters = lonSpanMeters(east - west, DEMO_GRID);
     const rawEdge = widthMeters / TARGET_COLUMNS;
     const edge = Math.max(MIN_EDGE_METERS, Math.round(rawEdge / EDGE_STEP_METERS) * EDGE_STEP_METERS);
     const grid = withCellSize(DEMO_GRID, edge);
 
-    // Индексы углов окна; из-за floor покрываем и частичные ряды/колонки.
+
     const top = cellIndexAt({ longitude: west, latitude: north }, grid);
     const bottom = cellIndexAt({ longitude: east, latitude: south }, grid);
     const cellIds: string[] = [];
@@ -355,14 +325,7 @@ export class DemoGateway implements DataGateway {
     return { grid, cellIds };
   }
 
-  /**
-   * Перегруппировка данных на решётку окна. Демо-наблюдения сидят на базовой
-   * решётке 250 м (datasets.ts); центр их базовой ячейки определяет ячейку
-   * текущего ребра. Записи без ячейки и чужих версий сетки пропускаются.
-   * Результат кэшируется по паре (ребро, версия хранилища): панорамирование
-   * с тем же масштабом не пересобирает тысячи наблюдений на каждый шаг.
-   */
-  private groupByGrid(grid: GridConfig): Map<string, EvaluationObservation[]> {
+    private groupByGrid(grid: GridConfig): Map<string, EvaluationObservation[]> {
     const storeVersion = this.store.snapshotVersion;
     const cached = this.groupCache;
     if (cached && cached.edgeMeters === grid.cellSizeMeters && cached.storeVersion === storeVersion) {
@@ -388,8 +351,8 @@ export class DemoGateway implements DataGateway {
       const point = cellCenter(observation.cellId, DEMO_GRID);
       const index = cellIndexAt(point, grid);
       const cellId = formatCellId({ gridVersion: grid.gridVersion, ...index });
-      // evaluateCell сверяет observation.cellId с ячейкой расчёта,
-      // поэтому в группу кладётся копия с переписанным идентификатором.
+
+
       const remapped: EvaluationObservation = { ...observation, cellId };
       const bucket = byCell.get(cellId);
       if (bucket) {

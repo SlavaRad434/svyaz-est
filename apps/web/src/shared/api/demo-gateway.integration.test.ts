@@ -1,10 +1,3 @@
-/**
- * Интеграционные тесты ЛР 3: сквозные сценарии демо-шлюза и очереди.
- * Проверяют требования ЛР 1 на уровне «модули работают вместе»:
- * NFR-07 (повтор без дубля), US-05 (авторство гостя зафиксировано при
- * создании сессии), US-08/NFR-08 (скрытие записи меняет агрегат),
- * US-12 (очередь: разрыв сети → повторная доставка без дубля).
- */
 import { describe, expect, it } from 'vitest';
 import type { MeasurementInput, UUID } from '@svyaz-est/contracts';
 import { DemoGateway } from '@/shared/api/demo-gateway';
@@ -71,7 +64,7 @@ describe('DemoGateway — интеграция', () => {
 
   it('авторство гостя зафиксировано при создании сессии и не меняется после входа (US-05)', async () => {
     const gateway = new DemoGateway(new Date(NOW));
-    // Гость создаёт тестовую сессию…
+
     const attemptId = crypto.randomUUID();
     const session = await gateway.createTestSession(
       { attemptId, trafficLimitBytes: 1024 },
@@ -79,7 +72,7 @@ describe('DemoGateway — интеграция', () => {
       'key-guest',
     );
     expect(session.authorKind).toBe('guest');
-    // …и только потом «входит» в аккаунт.
+
     gateway.store.setRole('member');
 
     await gateway.submitObservation(buildMeasurement(attemptId, session.id, 'demo-izh-v1:15:15'), 'token', 'key-guest');
@@ -91,7 +84,7 @@ describe('DemoGateway — интеграция', () => {
 
   it('скрытие записи модератором уменьшает выборку ячейки (US-08, NFR-08)', async () => {
     const gateway = new DemoGateway(new Date(NOW));
-    const cellId = 'demo-izh-v1:15:15'; // за пределами сеяного облака и сценарных ячеек
+    const cellId = 'demo-izh-v1:15:15';
     for (let i = 0; i < 2; i += 1) {
       const attemptId = crypto.randomUUID();
       const session = await gateway.createTestSession(
@@ -102,7 +95,7 @@ describe('DemoGateway — интеграция', () => {
       await gateway.submitObservation(buildMeasurement(attemptId, session.id, cellId), `token-${i}`, `key-${i}`);
     }
 
-    // Окно с ребром 250 м покрывает целевую ячейку (индексы 12–22 по обеим осям).
+
     const metersPerDegLon = 60854;
     const metersPerDegLat = 111194.9;
     const lon0 = 53.2115;
@@ -117,7 +110,7 @@ describe('DemoGateway — интеграция', () => {
     const before = await gateway.getCellSummary(cellId, FILTERS, bbox);
     expect(before.sampleCount).toBe(2);
 
-    // Модератор скрывает одну из двух записей.
+
     const target = gateway.store.list().find((o) => o.cellId === cellId && o.status === 'active');
     expect(target).toBeDefined();
     expect(gateway.store.setStatus(target!.id, 'hidden')).toBe(true);
@@ -137,7 +130,7 @@ describe('DemoGateway — интеграция', () => {
     );
     const input = buildMeasurement(attemptId, session.id, 'demo-izh-v1:15:15');
 
-    // Разрыв сети: доставка падает, запись остаётся сохранённой в очереди.
+
     gateway.failNextSubmit = true;
     queue.enqueue({ input, attemptToken: 'attempt-token', idempotencyKey: 'idem-key', enqueuedAt: NOW });
     const deliveredOnFailure = await queue.deliverAll(async (value, token, key) => {
@@ -147,7 +140,7 @@ describe('DemoGateway — интеграция', () => {
     expect(queue.list()).toHaveLength(1);
     expect(queue.list()[0]!.attempts).toBe(1);
 
-    // Сеть восстановилась: повторная доставка с теми же токеном и ключом.
+
     gateway.failNextSubmit = false;
     const deliveredOnRetry = await queue.deliverAll(async (value, token, key) => {
       await gateway.submitObservation(value as MeasurementInput, token, key);
@@ -244,13 +237,13 @@ describe('DemoGateway — интеграция', () => {
     expect(mine).toHaveLength(1);
     expect(mine[0]!.cellId).toBe(cellId);
 
-    // Чужое удаление (несуществующий id) запрещено.
+
     await expect(gateway.deleteObservation(crypto.randomUUID())).rejects.toThrow('DEMO_FORBIDDEN');
 
     await gateway.deleteObservation(mine[0]!.id);
     expect(await gateway.getMyObservations()).toHaveLength(0);
     expect(gateway.store.list().filter((o) => o.attemptId === attemptId)).toHaveLength(0);
-    // Журнал удалений помнит факт (NFR-05).
+
     expect(gateway.store.listDeletionEvents().length).toBeGreaterThan(0);
   });
 
@@ -270,8 +263,8 @@ describe('DemoGateway — интеграция', () => {
     const result = await gateway.deleteAccount();
     expect(result.status).toBe('accepted');
 
-    // Все записи аккаунта удалены, сессия завершена — роль снова гость.
-    // Записи других авторов (демо-облако) остаются в наблюдениях.
+
+
     expect(await gateway.getMyObservations()).toHaveLength(0);
     expect(gateway.store.list().filter((o) => o.authorId === DEMO_MEMBER_ID)).toHaveLength(0);
     expect(gateway.store.role).toBe('guest');

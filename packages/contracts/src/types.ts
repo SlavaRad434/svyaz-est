@@ -1,12 +1,4 @@
-/**
- * Типы контрактов «СвязьЕсть».
- * Источник: docs/interfaces.md (редакция 28 октября 2026 года).
- * Публичные DTO не содержат authorId: сервер берёт автора из сессии,
- * гость публикует без автора.
- */
-
 export type UUID = string;
-/** RFC 3339 UTC, например 2026-10-28T10:00:00Z. */
 export type Instant = string;
 
 export type NetworkType = '2g' | '3g' | '4g' | '5g' | 'unknown';
@@ -23,31 +15,25 @@ export type MetadataField =
   | 'vpn'
   | 'environment';
 
-/** Код источника метаданных из версионированного справочника, включая unavailable. */
 export type MetadataProvenanceCode = string;
 
 export type Actor = { kind: 'guest' } | { kind: 'member'; userId: UUID };
 
 export interface CreateTestSessionInput {
   attemptId: UUID;
-  /** Целое, положительное, не выше серверного лимита. */
-  trafficLimitBytes: number;
+    trafficLimitBytes: number;
 }
 
 export interface TestSession {
   id: UUID;
   attemptId: UUID;
-  /** Без публичного userId. */
-  authorKind: 'guest' | 'member';
+    authorKind: 'guest' | 'member';
   methodVersion: string;
   serverId: string;
-  /** Конец разрешённого измерения. */
-  expiresAt: Instant;
-  /** Более поздний срок доставки результата. */
-  acceptUntil: Instant;
+    expiresAt: Instant;
+    acceptUntil: Instant;
   trafficLimitBytes: number;
-  /** Не более 30000. */
-  durationLimitMs: number;
+    durationLimitMs: number;
 }
 
 export interface Metadata {
@@ -89,8 +75,7 @@ export interface ObservationReceipt {
   id: UUID;
   attemptId: UUID;
   kind: 'measurement' | 'failure-event';
-  /** Приём, а не обещание участия в рейтинге. */
-  status: 'accepted';
+    status: 'accepted';
   submittedAt: Instant;
 }
 
@@ -117,16 +102,12 @@ export interface CellSummary {
   calculatedAt: Instant;
   status: CellStatus;
   reasonCodes: string[];
-  /** После всех исключений, включая допустимые гостевые. */
-  sampleCount: number;
-  /** Публичная дата последнего замера YYYY-MM-DD в часовом поясе пилота. */
-  lastMeasurementDate: string | null;
+    sampleCount: number;
+    lastMeasurementDate: string | null;
   metrics: CellSummaryMetrics;
-  /** Историческое имя счётчика автоматических событий ошибок. */
-  complaintCount: number;
+    complaintCount: number;
 }
 
-/** [west, south, east, north] в WGS84. */
 export type Bbox = [number, number, number, number];
 
 export interface GridConfig {
@@ -138,8 +119,7 @@ export interface GridConfig {
   originNorthing: number;
   pilotBoundary: Bbox;
   timezone: string;
-  /** Параметры демо-проекции: локальная равнопромежуточная вокруг центра пилота. */
-  projectionParams?: LocalEquirectangularParams;
+    projectionParams?: LocalEquirectangularParams;
 }
 
 export interface LocalEquirectangularParams {
@@ -153,7 +133,6 @@ export interface GeoPoint {
   latitude: number;
 }
 
-/** Краткая оценка ячейки для карты: GET /map/cells (docs/interfaces.md §4). */
 export interface CellFeatureProperties {
   cellId: string;
   gridVersion: string;
@@ -163,8 +142,7 @@ export interface CellFeatureProperties {
 
 export interface CellMapFeature {
   type: 'Feature';
-  /** cellId + groupKey; демо использует одну группу фильтров. */
-  id: string;
+    id: string;
   geometry: { type: 'Polygon'; coordinates: [number, number][][] };
   properties: CellFeatureProperties;
 }
@@ -176,7 +154,6 @@ export interface MapCellsResponse {
   features: CellMapFeature[];
 }
 
-/** GET /catalog: операторы, профили, версия методики. */
 export interface OperatorRef {
   id: string;
   name: string;
@@ -198,13 +175,11 @@ export interface ModerationReason {
 export interface CatalogResponse {
   operators: OperatorRef[];
   profiles: ProfileRef[];
-  /** Справочник причин модерации (US-09): свободный текст исключён. */
-  moderationReasons: ModerationReason[];
+    moderationReasons: ModerationReason[];
   methodologyVersion: string;
   gridVersion: string;
 }
 
-/** Строка списка записей для модерации (US-09, доступ администратора). */
 export interface AdminObservation {
   id: UUID;
   cellId: string;
@@ -218,7 +193,6 @@ export interface AdminObservation {
   errorCode: string | null;
 }
 
-/** Запись журнала решений модерации (NFR-09): кто, когда, что и почему. */
 export interface ModerationActionEntry {
   id: UUID;
   observationId: UUID;
@@ -229,7 +203,6 @@ export interface ModerationActionEntry {
   createdAt: Instant;
 }
 
-/** Собственная запись участника (US-10, раздел «Мои записи»). */
 export interface OwnObservation {
   id: UUID;
   cellId: string;
@@ -241,7 +214,6 @@ export interface OwnObservation {
   rttMs: number | null;
 }
 
-/** Журнал удалений (NFR-05/09): переживает удалённые объекты для бэкапов. */
 export interface DeletionEventEntry {
   id: UUID;
   targetType: 'observation' | 'account';

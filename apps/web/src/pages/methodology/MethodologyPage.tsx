@@ -1,7 +1,3 @@
-/**
- * Методика оценки: единый источник параметров — packages/domain.
- * Значения остаются гипотезами до полевой калибровки.
- */
 import { Card, Divider, Group, List, Stack, Table, Text, Title } from '@mantine/core';
 import { Link } from 'react-router-dom';
 import { DEFAULT_METHODOLOGY } from '@svyaz-est/domain';

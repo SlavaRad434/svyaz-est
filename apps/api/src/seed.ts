@@ -1,11 +1,3 @@
-/**
- * Сид демо-данных в PostgreSQL: те же детерминированные сеяные наблюдения,
- * что генерирует клиентский адаптер, но записанные в таблицу observations —
- * серверная карта работает на реальном хранилище. Повторный запуск
- * перезаполняет идемпотентно (ON CONFLICT по attempt_id).
- *
- * Запуск: npm run seed (apps/api)
- */
 import { buildDemoObservations, DEMO_GRID } from '@svyaz-est/domain';
 import { pool } from './db';
 
@@ -13,8 +5,8 @@ async function seed(): Promise<void> {
   const observations = buildDemoObservations(new Date());
   const client = await pool.connect();
   let processed = 0;
-  // Строковые демо-авторы ('demo-green-0', ...) заводятся как пользователи
-  // (identity_provider 'demo'), author_id в БД — FK на users.
+
+
   const authorIds = new Map<string, string>();
   try {
     await client.query('BEGIN');

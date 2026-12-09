@@ -1,18 +1,6 @@
-/**
- * Локальная очередь недоставленных наблюдений (US-12, NFR-07).
- *
- * Запись сохраняется в хранилище ДО первой попытки отправки; доставка
- * повторяется с теми же attemptToken и ключом идемпотентности — повтор
- * не создаёт дубль (DemoGateway возвращает прежнюю квитанцию).
- * Хранилище подменяется адаптером (GoF Strategy): по умолчанию
- * localStorage в браузере, в тестах — объект в памяти.
- */
-
 export interface PendingDelivery {
-  /** Идентификатор записи очереди (не совпадает с id наблюдения). */
-  id: string;
-  /** Готовый ввод для gateway.submitObservation. */
-  input: unknown;
+    id: string;
+    input: unknown;
   attemptToken: string;
   idempotencyKey: string;
   enqueuedAt: string;
@@ -25,7 +13,6 @@ export interface QueueStorageAdapter {
   write(value: string): void;
 }
 
-/** Адаптер браузерного localStorage (GoF Strategy). */
 export class LocalStorageAdapter implements QueueStorageAdapter {
   constructor(private readonly key = 'svyaz-est:queue:v1') {}
 
@@ -33,7 +20,7 @@ export class LocalStorageAdapter implements QueueStorageAdapter {
     try {
       return window.localStorage.getItem(this.key);
     } catch {
-      // Отказ хранилища (приватный режим, переполнение) трактуем как недоступность.
+
       return null;
     }
   }
@@ -64,8 +51,7 @@ const STORAGE_KEY = 'svyaz-est:queue:v1';
 export class PendingQueue {
   private items: PendingDelivery[] = [];
   private readonly adapter: QueueStorageAdapter;
-  /** GoF Observer: компоненты подписываются на изменения очереди. */
-  private readonly listeners = new Set<() => void>();
+    private readonly listeners = new Set<() => void>();
   private version = 0;
 
   constructor(adapter?: QueueStorageAdapter) {
@@ -73,8 +59,7 @@ export class PendingQueue {
     this.items = this.load();
   }
 
-  /** Подписка на изменения (для useSyncExternalStore). */
-  subscribe(listener: () => void): () => void {
+    subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
@@ -99,7 +84,7 @@ export class PendingQueue {
       const parsed = JSON.parse(raw) as PendingDelivery[];
       return Array.isArray(parsed) ? parsed : [];
     } catch {
-      // Повреждённая запись: очередь начинается пустой, данные не блокируют приложение.
+
       return [];
     }
   }
@@ -113,8 +98,7 @@ export class PendingQueue {
     return this.items;
   }
 
-  /** Сохранение до первой попытки доставки (US-12: сначала локально, потом сеть). */
-  enqueue(entry: Omit<PendingDelivery, 'id' | 'attempts' | 'lastError'>): PendingDelivery {
+    enqueue(entry: Omit<PendingDelivery, 'id' | 'attempts' | 'lastError'>): PendingDelivery {
     const item: PendingDelivery = {
       ...entry,
       id: crypto.randomUUID(),
@@ -131,12 +115,7 @@ export class PendingQueue {
     this.persist();
   }
 
-  /**
-   * Одна волна доставки: для каждой записи вызывается deliver с неизменными
-   * attemptToken и ключом. Успех удаляет запись, ошибка увеличивает счётчик
-   * попыток и сохраняет причину. Возвращает число доставленных записей.
-   */
-  async deliverAll(
+    async deliverAll(
     deliver: (input: unknown, attemptToken: string, idempotencyKey: string) => Promise<void>,
   ): Promise<number> {
     let delivered = 0;
@@ -160,5 +139,4 @@ export class PendingQueue {
   }
 }
 
-/** Единственная очередь приложения. */
 export const pendingQueue = new PendingQueue();

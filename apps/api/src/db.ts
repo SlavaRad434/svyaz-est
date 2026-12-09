@@ -1,9 +1,3 @@
-/**
- * Подключение к PostgreSQL и простой runner миграций.
- * Миграции — SQL-файлы из migrations/, применяются по порядку имён,
- * журнал — таблица schema_migrations (ADR-002: «новая БД разворачивается
- * миграциями»).
- */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Pool } from 'pg';
@@ -47,7 +41,7 @@ async function migrate(): Promise<void> {
   }
 }
 
-// Запуск напрямую: npm run migrate (tsx src/db.ts migrate).
+
 if (process.argv[1]?.endsWith('db.ts') && process.argv[2] === 'migrate') {
   migrate()
     .then(() => {

@@ -1,18 +1,3 @@
-/**
- * Демонстрационные наборы данных.
- *
- * Две группы:
- * 1. Сценарные ячейки у центра пилота — каждая демонстрирует правило методики
- *    (architecture.md §7.2): пустая, один замер, зелёная/жёлтая/красная,
- *    повторы автора, старые, скрытые, только ошибки, исключённые метаданные,
- *    гостевые, другой оператор.
- * 2. Сеяное «облако» по всему городу и округе — детерминированный PRNG
- *    (mulberry32), ~1200 ячеек в радиусе ~15 км; плотность и качество связи
- *    тают от центра (ядро густое и хорошее, округа редкая и плохая).
- *
- * Время всех записей задаётся относительно переданного now, поэтому демо не
- * стареет. Значения не являются реальными замерами.
- */
 import type { EvaluationObservation } from '@svyaz-est/domain';
 
 const MIN = 60_000;
@@ -40,7 +25,6 @@ export const DEMO_SCENARIOS: DemoCellScenario[] = [
   { cellId: 'demo-izh-v1:4:1', title: 'Мегафон', checks: 'группа не смешивается' },
 ];
 
-/** Центральная «сценарная» зона: случайное облако её не заполняет. */
 const SCENARIO_KEYS = new Set(
   DEMO_SCENARIOS.map((scenario) => {
     const [, column, row] = scenario.cellId.split(':');
@@ -48,7 +32,6 @@ const SCENARIO_KEYS = new Set(
   }),
 );
 
-/** Детерминированный PRNG: демо стабильно между перезагрузками. */
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -64,8 +47,7 @@ let seq = 0;
 function uuid(seed: string): string {
   seq += 1;
   const tail = String(seq).padStart(6, '0');
-  // Группы 8-4-4-4-12 = 36 символов; префикс кодируется в hex, поскольку
-  // UUID допускает только hex-символы.
+  // Префикс в hex: UUID допускает только hex-символы.
   const prefix = Buffer.from(seed, 'utf8').toString('hex').slice(0, 6).padEnd(6, '0');
   return `00000000-0000-4000-8000-${prefix}${tail}`;
 }
@@ -110,17 +92,16 @@ function buildObservation(cellId: string, options: ObservationOptions): Evaluati
 const good = { downloadMbps: 24, uploadMbps: 9, rttMs: 55 };
 const bad = { downloadMbps: 0.4, uploadMbps: 0.2, rttMs: 420 };
 
-/** Сценарные ячейки у центра. */
 function scenarioObservations(now: Date): EvaluationObservation[] {
   const iso = (shiftMs: number) => new Date(now.getTime() + shiftMs).toISOString();
   const minutesAgo = (m: number) => iso(-m * MIN);
   const daysAgo = (d: number, m = 30) => iso(-(d * DAY + m * MIN));
   const observations: EvaluationObservation[] = [];
 
-  // 1:0 — один замер.
+
   observations.push(buildObservation('demo-izh-v1:1:0', { occurredAt: daysAgo(1), metrics: good }));
 
-  // 2:0 — зелёная: 8 замеров за 3 даты.
+
   for (let i = 0; i < 8; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:2:0', {
@@ -131,8 +112,8 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     );
   }
 
-  // 3:0 — жёлтая: 3 провала «вчера», 3 успеха «сегодня». Веса вчерашних
-  // замеров чуть ниже, поэтому доля прошедших ≈ 0.51 — устойчиво жёлтая.
+
+
   for (let i = 0; i < 3; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:3:0', {
@@ -152,7 +133,7 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     );
   }
 
-  // 4:0 — красная: 6 замеров, 5 провальных.
+
   for (let i = 0; i < 6; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:4:0', {
@@ -163,9 +144,9 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     );
   }
 
-  // 5:0 — жёлтая рядом с зелёной границей: 10 успехов (5 сегодня + 5 вчера)
-  // и 3 провала (2 сегодня + 1 вчера) дают взвешенную долю ≈ 0.77 —
-  // жёлтый, но близко к порогу 0.8.
+
+
+
   for (let i = 0; i < 5; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:5:0', {
@@ -201,7 +182,7 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     }),
   );
 
-  // 6:0 — повторы одного автора в сутки.
+
   for (let i = 0; i < 6; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:6:0', {
@@ -212,7 +193,7 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     );
   }
 
-  // 7:0 — старые записи.
+
   for (let i = 0; i < 6; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:7:0', {
@@ -223,7 +204,7 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     );
   }
 
-  // 0:1 — скрытая запись: 6 замеров, 2 скрыты → 4 недостаточно.
+
   for (let i = 0; i < 6; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:0:1', {
@@ -235,7 +216,7 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     );
   }
 
-  // 1:1 — только события ошибок.
+
   for (let i = 0; i < 4; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:1:1', {
@@ -246,7 +227,7 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     );
   }
 
-  // 2:1 — исключаемые метаданные.
+
   const excluded: Partial<ObservationOptions>[] = [
     { transport: 'wifi' },
     { transport: 'unknown' },
@@ -266,7 +247,7 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     );
   });
 
-  // 3:1 — гостевые замеры.
+
   for (let i = 0; i < 6; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:3:1', {
@@ -277,7 +258,7 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
     );
   }
 
-  // 4:1 — Мегафон: группа не смешивается с МТС.
+
   for (let i = 0; i < 6; i += 1) {
     observations.push(
       buildObservation('demo-izh-v1:4:1', {
@@ -293,18 +274,11 @@ function scenarioObservations(now: Date): EvaluationObservation[] {
 }
 
 interface CellClass {
-  /** Базовый уровень качества ячейки, Мбит/с на download. */
-  base: number;
+    base: number;
   spread: number;
   rtt: number;
 }
 
-/**
- * ~1200 «обжитых» ячеек по всему городу и округе, без сценарных.
- * Кандидаты — решётка ±60 ячеек (радиус ~15 км от центра Ижевска);
- * вероятность занятости и качество связи тают с удалением от центра:
- * ядро города густое и скорее хорошее, округа редкая и скорее плохая.
- */
 function occupiedCells(rand: () => number): { column: number; row: number; cellClass: CellClass }[] {
   const cells: { column: number; row: number; cellClass: CellClass }[] = [];
   const candidates: { column: number; row: number }[] = [];
@@ -315,7 +289,7 @@ function occupiedCells(rand: () => number): { column: number; row: number; cellC
       }
     }
   }
-  // Детерминированное «перемешивание» порядка обхода кандидатов.
+
   for (let i = candidates.length - 1; i > 0; i -= 1) {
     const j = Math.floor(rand() * (i + 1));
     const tmp = candidates[i]!;
@@ -324,35 +298,34 @@ function occupiedCells(rand: () => number): { column: number; row: number; cellC
   }
   for (const { column, row } of candidates) {
     const distanceM = Math.hypot(column, row) * 250;
-    // Доля занятых ячеек на удалении от центра города.
+
     const density =
       distanceM < 5000 ? 0.28 : distanceM < 10000 ? 0.12 : distanceM < 15000 ? 0.07 : 0.02;
     if (rand() >= density) {
       continue;
     }
     const roll = rand();
-    // Сдвиг порогов качества: в ядре — к «хорошо», на окраинах — к «плохо».
+
     const urbanBias = distanceM < 5000 ? 0.12 : distanceM < 10000 ? 0.03 : -0.08;
     const quality = roll + urbanBias;
     const cellClass: CellClass =
       quality < 0.42
-        ? { base: 30, spread: 12, rtt: 70 } // хорошая связь
+        ? { base: 30, spread: 12, rtt: 70 }
         : quality < 0.72
-          ? { base: 9, spread: 6, rtt: 130 } // средняя
-          : { base: 1.5, spread: 1.2, rtt: 320 }; // плохая
+          ? { base: 9, spread: 6, rtt: 130 }
+          : { base: 1.5, spread: 1.2, rtt: 320 };
     cells.push({ column, row, cellClass });
   }
   return cells;
 }
 
-/** Сеяное облако измерений по всему пилоту. */
 function spreadObservations(now: Date): EvaluationObservation[] {
   const rand = mulberry32(20261111);
   const observations: EvaluationObservation[] = [];
 
   for (const { column, row, cellClass } of occupiedCells(rand)) {
     const cellId = `demo-izh-v1:${column}:${row}`;
-    const count = 8 + Math.floor(rand() * 17); // 8–24 замера
+    const count = 8 + Math.floor(rand() * 17);
     const operatorRoll = rand();
     const dominantOperator =
       operatorRoll < 0.45
@@ -363,11 +336,11 @@ function spreadObservations(now: Date): EvaluationObservation[] {
     const dominantNetwork = rand() < 0.82 ? '4g' : rand() < 0.5 ? '5g' : '3g';
 
     for (let i = 0; i < count; i += 1) {
-      // Время: смещено к свежим датам, но в пределах окна 30 дней.
+
       const ageDays = Math.pow(rand(), 1.8) * 29 + 0.01;
       const occurredAt = new Date(now.getTime() - ageDays * DAY - Math.floor(rand() * 12) * MIN).toISOString();
 
-      // ~5% попыток завершаются событием ошибки вместо замера.
+
       if (rand() < 0.05) {
         observations.push(
           buildObservation(cellId, {
@@ -419,7 +392,6 @@ function spreadObservations(now: Date): EvaluationObservation[] {
   return observations;
 }
 
-/** Строит все демо-наборы относительно now. */
 export function buildDemoObservations(now: Date): EvaluationObservation[] {
   return [...scenarioObservations(now), ...spreadObservations(now)];
 }

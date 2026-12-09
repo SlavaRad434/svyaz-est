@@ -1,7 +1,3 @@
-/**
- * Полигоны строятся из GeoJSON собственных модулей: картографическая
- * библиотека не участвует в расчёте цвета и не получает координат замеров.
- */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Loader, Text } from '@mantine/core';
 import L from 'leaflet';
@@ -15,10 +11,8 @@ interface MapCanvasProps {
   onCellClick: (cellId: string) => void;
   center: [number, number];
   zoom: number;
-  /** Границы пилота [west, south, east, north] — вписать территорию при старте. */
-  fitBounds?: Bbox;
-  /** Видимая область изменилась: пересчитать динамическую сетку. */
-  onMove?: (bounds: Bbox) => void;
+    fitBounds?: Bbox;
+    onMove?: (bounds: Bbox) => void;
   children?: ReactNode;
 }
 
@@ -28,13 +22,13 @@ interface MapHandle {
 }
 
 function createLeafletMap(container: HTMLElement, props: MapCanvasProps): MapHandle {
-  // Canvas-рендерер: полное окно полигонов перерисовывается быстро.
+
   const map = L.map(container, { zoomControl: true, preferCanvas: true });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map);
-  // Атрибуция данных OSM обязательна по лицензии; префикс библиотеки не нужен.
+
   map.attributionControl.setPrefix(false);
 
   if (props.fitBounds) {
@@ -58,7 +52,7 @@ function createLeafletMap(container: HTMLElement, props: MapCanvasProps): MapHan
     polygons = features.map((feature) => {
       const color = STATUS_COLORS[feature.properties.status];
       const selected = feature.properties.cellId === selectedCellId;
-      // GeoJSON-порядок [lon, lat] → Leaflet-порядок [lat, lon].
+
       const latlngs = feature.geometry.coordinates[0]!.map(([lon, lat]) => [lat, lon] as [number, number]);
       return L.polygon(latlngs, {
         color: selected ? '#1f5fd0' : color,
@@ -79,7 +73,7 @@ function createLeafletMap(container: HTMLElement, props: MapCanvasProps): MapHan
       props.onMove?.([bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()]);
     };
     map.on('moveend zoomend', report);
-    // Начальная область после fitBounds.
+
     setTimeout(report, 0);
   }
 

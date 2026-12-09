@@ -5,7 +5,6 @@ import {
   measurementInputSchema,
 } from './schemas';
 
-/** Контрольный пример: гостевой замер из docs/interfaces.md §5. */
 const validGuestMeasurement = {
   attemptId: '74b81009-c326-4eb7-81af-90fb2d7b7dc1',
   testSessionId: '9c0ddfe8-8895-4dc9-9df0-8a00d8315b90',
@@ -74,8 +73,7 @@ describe('measurementInputSchema', () => {
 });
 
 describe('failureEventInputSchema', () => {
-  /** Событие ошибки — отдельный DTO без скоростных полей. */
-  const validFailureEvent = {
+    const validFailureEvent = {
     attemptId: '74b81009-c326-4eb7-81af-90fb2d7b7dc1',
     testSessionId: null,
     gridVersion: null,

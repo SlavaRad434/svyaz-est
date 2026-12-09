@@ -1,8 +1,3 @@
-/**
- * Модульные тесты локальной очереди US-12: сохранение до доставки,
- * удаление после успеха, счётчик попыток и причина при ошибке,
- * восстановление из хранилища после «перезагрузки приложения».
- */
 import { describe, expect, it } from 'vitest';
 import { InMemoryAdapter, PendingQueue, type PendingDelivery } from './queue';
 
@@ -28,7 +23,7 @@ describe('PendingQueue (US-12)', () => {
       idempotencyKey: 'key-1',
       attempts: 0,
     });
-    // Запись прошла через адаптер хранилища — «переживёт» перезагрузку.
+
     expect(adapter.read()).toContain('key-1');
   });
 
@@ -38,7 +33,7 @@ describe('PendingQueue (US-12)', () => {
     first.enqueue(makeEntry());
     first.enqueue(makeEntry({ idempotencyKey: 'key-2', attemptToken: 'token-2' }));
 
-    // «Перезагрузка приложения»: новый экземпляр на том же хранилище.
+
     const restored = new PendingQueue(adapter);
     expect(restored.list()).toHaveLength(2);
     expect(restored.list().map((item) => item.idempotencyKey)).toEqual(['key-1', 'key-2']);

@@ -1,9 +1,3 @@
-/**
- * Экран входа (US-05): вход без заполнения анкеты — одна кнопка внешнего
- * провайдера, аккаунт создаётся автоматически. Состояния: ожидание,
- * ошибка провайдера (демо-переключатель), уже выполнен вход (выход).
- * После входа — возврат к карте (в демо нет «исходного действия»).
- */
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, Checkbox, Group, Loader, Stack, Text, Title } from '@mantine/core';
@@ -19,7 +13,7 @@ export function LoginPage() {
   const login = useCallback(async () => {
     setPhase('waiting');
     setError(null);
-    // Демо-провайдер: задержка имитирует редирект и подтверждение.
+
     await new Promise((resolve) => setTimeout(resolve, 800));
     if (simulateError) {
       setPhase('idle');
@@ -32,7 +26,7 @@ export function LoginPage() {
   }, [navigate, simulateError]);
 
   const logout = useCallback(() => {
-    // FR-05.2: выход завершает сессию — операции аккаунта становятся недоступны.
+
     appState.setRole('guest');
   }, []);
 

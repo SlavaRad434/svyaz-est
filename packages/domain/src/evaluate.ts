@@ -1,10 +1,3 @@
-/**
- * evaluateCell — чистый расчёт оценки ячейки. docs/interfaces.md §8.
- *
- * Без HTTP, React и БД. Детерминирован: время передаётся в `now`.
- * Гостевые замеры (authorId = null) участвуют в цвете наравне с
- * замерами участников после общих проверок.
- */
 import type {
   CellFilters,
   CellStatus,
@@ -23,19 +16,16 @@ export interface EvaluationObservation {
   kind: 'measurement' | 'failure-event';
   attemptId: UUID;
   testSessionId: UUID | null;
-  /** Гость — null. */
-  authorId: UUID | null;
+    authorId: UUID | null;
   cellId: string;
   occurredAt: Instant;
-  /** Скрытые модерацией записи не участвуют. */
-  status: 'active' | 'hidden';
+    status: 'active' | 'hidden';
   operatorId: string | null;
   networkType: NetworkType;
   transport: Transport;
   vpn: VpnStatus;
   environment: Environment;
-  /** Только для kind = measurement. */
-  metrics?: {
+    metrics?: {
     downloadMbps: number;
     uploadMbps: number;
     rttMs: number;
@@ -47,8 +37,7 @@ export interface EvaluationInput {
   gridVersion: string;
   observations: EvaluationObservation[];
   filters: CellFilters;
-  /** Фиксированное время расчёта. */
-  now: Instant;
+    now: Instant;
   config?: MethodologyConfig;
 }
 
@@ -63,7 +52,6 @@ function parseInstant(value: Instant): number {
   return ms;
 }
 
-/** Локальная дата в часовом поясе пилота: YYYY-MM-DD. */
 export function localDateString(occurredAt: Instant, pilotUtcOffsetMinutes: number): string {
   const shifted = new Date(parseInstant(occurredAt) + pilotUtcOffsetMinutes * MS_PER_MINUTE);
   return shifted.toISOString().slice(0, 10);
@@ -85,10 +73,6 @@ interface AdmittedMeasurement extends EvaluationObservation {
   weight: number;
 }
 
-/**
- * Исключение из мобильной оценки: нужен подтверждённый мобильный транспорт,
- * известный оператор и не обнаруженный VPN (docs/interfaces.md §5).
- */
 function checkAdmissibility(
   observation: EvaluationObservation,
   config: MethodologyConfig,
@@ -108,11 +92,6 @@ function checkAdmissibility(
   return null;
 }
 
-/**
- * Один учитываемый вклад: известный автор — один последний валидный замер
- * за сутки (в группе); гость — один итог на тестовую сессию.
- * При равном времени берётся запись с большим id (зафиксированное правило).
- */
 function dedupe(
   admitted: AdmittedMeasurement[],
   pilotUtcOffsetMinutes: number,
@@ -158,13 +137,7 @@ export function evaluateCell(input: EvaluationInput): CellSummary {
   const periodToMs = parseInstant(input.filters.periodTo);
   const thresholds = config.profiles[input.filters.profileCode];
 
-  /**
-   * Два независимых правила включения:
-   * - период фильтра — полуинтервал [periodFrom, periodTo);
-   * - окно методики — (now − windowDays, now]: замер «только что» валиден,
-   *   запись возрастом ровно windowDays уже исключается как старая.
-   */
-  const withinPeriodAndWindow = (occurredMs: number): boolean =>
+    const withinPeriodAndWindow = (occurredMs: number): boolean =>
     occurredMs >= periodFromMs &&
     occurredMs < periodToMs &&
     occurredMs > windowFromMs &&
@@ -172,7 +145,7 @@ export function evaluateCell(input: EvaluationInput): CellSummary {
 
   const inCell = input.observations.filter((o) => o.cellId === input.cellId);
 
-  // События ошибок: отдельный счётчик, не в скоростные показатели.
+
   const complaintCount = inCell.filter(
     (o) =>
       o.kind === 'failure-event' &&
@@ -261,7 +234,7 @@ export function evaluateCell(input: EvaluationInput): CellSummary {
       reasonCodes,
       sampleCount,
       lastMeasurementDate,
-      // Недостаточная выборка: агрегаты null, не нули.
+
       metrics: { downloadMbps: null, uploadMbps: null, rttMs: null },
       complaintCount,
     };

@@ -1,11 +1,3 @@
-/**
- * Симулятор встроенного теста связи (демо).
- * Реальные измерения — этап 8 плана; демо воспроизводит этапы, исходы
- * и автоматическое формирование записи без редактируемых полей.
- *
- * Исходы соответствуют MeasurementOutcome из docs/interfaces.md §8:
- * publishable / failure / local-only / cancelled.
- */
 import type {
   FailureEventInput,
   MeasurementInput,
@@ -22,8 +14,7 @@ export type DemoTestOutcomePreset =
 
 export interface DemoTestRequest {
   outcome: DemoTestOutcomePreset;
-  /** Ячейка «текущей позиции» в демо: центр пилота. */
-  cellId: string;
+    cellId: string;
   gridVersion: string;
   signal: AbortSignal;
   onStage: (stage: DemoTestStage) => void;
@@ -70,12 +61,6 @@ function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-/**
- * Метаданные теста. Реальные браузерные API отдают unknown — такие записи
- * по методике исключаются из мобильного рейтинга. Демо симулирует
- * подтверждённые платформой метаданные (пресет unknown-metadata показывает
- * честный браузерный случай).
- */
 function buildMetadata(outcome: DemoTestOutcomePreset) {
   if (outcome === 'unknown-metadata') {
     return {
@@ -109,10 +94,6 @@ function buildMetadata(outcome: DemoTestOutcomePreset) {
   };
 }
 
-/**
- * Прогоняет симулированный тест. Отмена через AbortSignal даёт kind: cancelled
- * и не создаёт события сетевой ошибки (docs/architecture.md §3.4).
- */
 export async function runDemoTest(
   session: TestSession,
   request: DemoTestRequest,
@@ -153,7 +134,7 @@ export async function runDemoTest(
   };
   const occurredAt = new Date().toISOString();
 
-  // Запланированный провал: mixed падает на download примерно в половине случаев.
+
   const shouldFail =
     request.outcome === 'failure' ||
     (request.outcome === 'mixed' && Math.random() < 0.5);
@@ -177,7 +158,7 @@ export async function runDemoTest(
   }
 
   if (request.outcome === 'location-denied') {
-    // Геолокация недоступна: локальный результат, без публикации на карте.
+
     return { kind: 'local-only', reason: 'LOCATION_UNAVAILABLE', metrics };
   }
 

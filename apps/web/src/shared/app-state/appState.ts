@@ -1,9 +1,3 @@
-/**
- * Единое состояние приложения (роль + версия данных) для обоих режимов.
- * demo — обёртка над DemoStore; http — состояние из /auth/me сервера,
- * версия наращивается после мутаций (без живого DemoStore подписки всё
- * равно срабатывают на перезапросы страниц).
- */
 import { demoStore, type DemoRole } from '@/shared/api/gateway';
 import { api } from '@/shared/api/api';
 
@@ -53,8 +47,7 @@ export const appState = {
       : { role: demoStore.role, snapshotVersion: demoStore.snapshotVersion };
   },
 
-  /** Роль: demo — локально; http — dev-вход/logout на сервере. */
-  setRole(role: DemoRole): void {
+    setRole(role: DemoRole): void {
     if (api.mode === 'demo') {
       demoStore.setRole(role);
       return;
@@ -69,8 +62,7 @@ export const appState = {
     });
   },
 
-  /** Уведомить подписчиков об изменении данных (http-режим). */
-  bump(): void {
+    bump(): void {
     if (api.mode === 'http') {
       httpVersion += 1;
       emit();

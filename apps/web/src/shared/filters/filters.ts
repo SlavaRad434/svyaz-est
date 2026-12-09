@@ -1,7 +1,3 @@
-/**
- * Фильтры карты и карточки в параметрах URL: состояние переживает
- * возврат с теста и методики (docs/wireframes/README.md).
- */
 import type { CellFilters, Environment, NetworkType, ProfileCode } from '@svyaz-est/contracts';
 
 export const PERIOD_PRESETS = [7, 14, 30] as const;

@@ -1,7 +1,3 @@
-/**
- * Демонстрационный справочник. Демо-режим обозначен явно;
- * данные не являются реальными замерами.
- */
 import { DEFAULT_METHODOLOGY } from './methodology';
 import type { CatalogResponse, ModerationReason, OperatorRef } from '@svyaz-est/contracts';
 
@@ -11,7 +7,6 @@ export const DEMO_OPERATORS: OperatorRef[] = [
   { id: 'operator-megafon', name: 'Мегафон' },
 ];
 
-/** Справочник причин модерации (US-09): причина выбирается, не набирается. */
 export const DEMO_MODERATION_REASONS: ModerationReason[] = [
   { code: 'SUSPECTED_MANIPULATION', label: 'Подозрение на накрутку' },
   { code: 'DATA_ERROR', label: 'Ошибка данных замера' },

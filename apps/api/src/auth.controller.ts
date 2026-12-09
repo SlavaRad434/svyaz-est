@@ -1,15 +1,3 @@
-/**
- * Вход через внешний провайдер (ADR-004) + dev-вход для локальной разработки.
- *
- * Yandex ID, authorization code flow: браузер → /auth/yandex → Яндекс
- * (пользователь вводит пароль ТАМ) → /auth/yandex/callback?code → сервер
- * обменивает code+client_secret на токены, достаёт sub, upsert пользователя,
- * выдаёт собственную opaque-куку. Токены Яндекса живут только на сервере
- * в течение обмена.
- *
- * Без настроенных ключей Яндекса доступен POST /auth/dev-login — вход
- * демо-пользователем с нужной ролью (для показа сессий и модерации).
- */
 import { randomBytes } from 'node:crypto';
 import { Body, Controller, Get, HttpCode, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -21,12 +9,10 @@ import { createSession, getSessionUser, revokeSession } from './session';
 const AUTH_STATE_COOKIE = 'oauth_state';
 
 interface UserInfo {
-  /** Постоянный идентификатор пользователя у провайдера. */
-  id: string;
+    id: string;
   login?: string;
 }
 
-/** Обмен code на токены Яндекса и профиль пользователя (серверный канал). */
 async function exchangeCode(code: string): Promise<UserInfo> {
   const tokenResponse = await fetch('https://oauth.yandex.ru/token', {
     method: 'POST',
@@ -75,8 +61,7 @@ async function upsertUser(
 
 @Controller('auth')
 export class AuthController {
-  /** Шаг 1: отправить браузер на Яндекс. */
-  @Get('yandex')
+    @Get('yandex')
   start(@Res() res: Response): void {
     if (!yandexConfigured) {
       res.status(503).json({
@@ -97,8 +82,7 @@ export class AuthController {
     res.redirect(authorizeUrl.toString());
   }
 
-  /** Шаг 4–9: callback — обмен кода, upsert пользователя, наша сессия. */
-  @Get('yandex/callback')
+    @Get('yandex/callback')
   async callback(
     @Query('code') code: string,
     @Query('state') state: string,
@@ -124,12 +108,7 @@ export class AuthController {
     }
   }
 
-  /**
-   * Dev-вход (только для локальной разработки и демонстрации): создаёт/находит
-   * демо-пользователя с нужной ролью и выдаёт настоящую сессию. На проде
-   * отключается переменной окружения (ENABLE_DEV_LOGIN !== '1').
-   */
-  @Post('dev-login')
+    @Post('dev-login')
   @HttpCode(200)
   async devLogin(
     @Body() body: { role?: 'member' | 'admin' },
@@ -145,16 +124,14 @@ export class AuthController {
     res.json({ ok: true, role });
   }
 
-  /** Выход: мгновенный отзыв сессии (ADR-004: revoked_at). */
-  @Post('logout')
+    @Post('logout')
   @HttpCode(200)
   async logout(@Req() req: Request, @Res() res: Response): Promise<void> {
     await revokeSession(req, res);
     res.json({ ok: true });
   }
 
-  /** Кто залогинен (GET /me). */
-  @Get('me')
+    @Get('me')
   async me(@Res() res: Response, @Req() req: Request): Promise<void> {
     const user = await getSessionUser(req);
     if (!user) {
