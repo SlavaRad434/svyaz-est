@@ -6,14 +6,12 @@ import type {
 import { DEMO_METHOD_VERSION } from '@/shared/api/DemoGateway';
 import type { DemoTestRequest, DemoTestResult } from './simulator';
 
-const CF_DOWN = 'https://speed.cloudflare.com/__down';
-const CF_UP = 'https://speed.cloudflare.com/__up';
-
-// Свой probe-узел (VITE_PROBE_URL=http://host:3002) приоритетнее Cloudflare.
-const OWN_BASE = (import.meta.env.VITE_PROBE_URL as string | undefined)?.replace(/\/$/, '');
-const DOWN_URL = (bytes: string) => (OWN_BASE ? `${OWN_BASE}/probe/download?bytes=${bytes}` : `${CF_DOWN}?bytes=${bytes}`);
-const UP_URL = () => (OWN_BASE ? `${OWN_BASE}/probe/upload` : `${CF_UP}`);
-const PING_URL = () => (OWN_BASE ? `${OWN_BASE}/probe/ping?nonce=` : `${CF_DOWN}?bytes=0&nonce=`);
+// Замер идёт на probe-ручки своего API: VITE_PROBE_URL либо VITE_API_URL.
+const PROBE_BASE = ((import.meta.env.VITE_PROBE_URL as string | undefined) ?? (import.meta.env.VITE_API_URL as string))
+  .replace(/\/$/, '');
+const DOWN_URL = (bytes: string) => `${PROBE_BASE}/probe/download?bytes=${bytes}`;
+const UP_URL = () => `${PROBE_BASE}/probe/upload`;
+const PING_URL = () => `${PROBE_BASE}/probe/ping?nonce=`;
 
 const PING_ATTEMPTS = 7;
 
