@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, Checkbox, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { useRole } from '@/shared/app-state/roles';
 import { appState } from '@/shared/app-state/appState';
+import { api } from '@/shared/api/api';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -14,6 +15,11 @@ export function LoginPage() {
   const login = useCallback(async () => {
     setPhase('waiting');
     setError(null);
+
+    if (api.mode === 'http') {
+      window.location.assign(`${api.url}/auth/yandex`);
+      return;
+    }
 
     await new Promise((resolve) => setTimeout(resolve, 800));
     if (simulateError) {
@@ -84,12 +90,14 @@ export function LoginPage() {
                   'Продолжить через провайдера'
                 )}
               </Button>
-              <Checkbox
-                size="xs"
-                label="Имитировать ошибку провайдера (демонстрация состояния ошибки)"
-                checked={simulateError}
-                onChange={(event) => setSimulateError(event.currentTarget.checked)}
-              />
+              {api.mode === 'demo' && (
+                <Checkbox
+                  size="xs"
+                  label="Имитировать ошибку провайдера (демонстрация состояния ошибки)"
+                  checked={simulateError}
+                  onChange={(event) => setSimulateError(event.currentTarget.checked)}
+                />
+              )}
               {error && (
                 <Alert color="red" title="Не удалось войти">
                   {error}
