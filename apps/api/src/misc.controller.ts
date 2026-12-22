@@ -271,8 +271,8 @@ export class MiscController {
       await client.query(
         `INSERT INTO moderation_actions
            (target_type, target_id, moderator_id, action, reason, reason_code)
-         VALUES ('account', $1::text, $2::uuid, 'delete', 'удаление аккаунта владельцем', 'USER_REQUEST')`,
-        [user.userId, user.userId],
+         VALUES ('account', $1::text, NULL, 'delete', 'удаление аккаунта владельцем', 'USER_REQUEST')`,
+        [user.userId],
       );
       await client.query('DELETE FROM sessions WHERE user_id = $1', [user.userId]);
       await client.query('DELETE FROM users WHERE id = $1', [user.userId]);
