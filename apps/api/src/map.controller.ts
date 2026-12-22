@@ -1,15 +1,19 @@
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import {
+  cellCenter,
   cellIndexAt,
   cellPolygon,
   DEFAULT_METHODOLOGY,
   DEMO_GRID,
   evaluateCell,
   formatCellId,
+  lonSpanMeters,
+  parseCellId,
+  withCellSize,
   type EvaluationObservation,
 } from '@svyaz-est/domain';
-import type { CellFilters, VpnStatus } from '@svyaz-est/contracts';
+import type { CellFilters, GridConfig, VpnStatus } from '@svyaz-est/contracts';
 import { pool } from './db';
 
 interface CellQuery {
@@ -82,6 +86,49 @@ function rowToObservation(row: ObservationRow): EvaluationObservation | null {
   };
 }
 
+const TARGET_COLUMNS = 10;
+
+const EDGE_STEP_METERS = 10;
+
+const MIN_EDGE_METERS = 100;
+
+function displayGrid(west: number, east: number): GridConfig {
+  const widthMeters = lonSpanMeters(east - west, DEMO_GRID);
+  const rawEdge = widthMeters / TARGET_COLUMNS;
+  const edge = Math.max(MIN_EDGE_METERS, Math.round(rawEdge / EDGE_STEP_METERS) * EDGE_STEP_METERS);
+  return withCellSize(DEMO_GRID, edge);
+}
+
+function remapToGrid(
+  byCell: Map<string, EvaluationObservation[]>,
+  grid: GridConfig,
+): Map<string, EvaluationObservation[]> {
+  const byDisplayCell = new Map<string, EvaluationObservation[]>();
+  for (const observations of byCell.values()) {
+    for (const observation of observations) {
+      let index: { column: number; row: number };
+      try {
+        const ref = parseCellId(observation.cellId);
+        if (ref.gridVersion !== DEMO_GRID.gridVersion) {
+          continue;
+        }
+        index = cellIndexAt(cellCenter(observation.cellId, DEMO_GRID), grid);
+      } catch {
+        continue;
+      }
+      const displayCellId = formatCellId({ gridVersion: grid.gridVersion, ...index });
+      const remapped = { ...observation, cellId: displayCellId };
+      const bucket = byDisplayCell.get(displayCellId);
+      if (bucket) {
+        bucket.push(remapped);
+      } else {
+        byDisplayCell.set(displayCellId, [remapped]);
+      }
+    }
+  }
+  return byDisplayCell;
+}
+
 @Controller('map')
 export class MapController {
   @Get('cells')
@@ -127,8 +174,10 @@ export class MapController {
       }
     }
 
+    // Отображаемая сетка адаптивна, как на клиенте демо-режима: ~10 колонок по ширине области.
+    const grid = displayGrid(west, east);
+    const byDisplayCell = remapToGrid(byCell, grid);
 
-    const grid = DEMO_GRID;
     const top = cellIndexAt({ longitude: west, latitude: north }, grid);
     const bottom = cellIndexAt({ longitude: east, latitude: south }, grid);
 
@@ -139,7 +188,7 @@ export class MapController {
         const summary = evaluateCell({
           cellId,
           gridVersion: grid.gridVersion,
-          observations: byCell.get(cellId) ?? [],
+          observations: byDisplayCell.get(cellId) ?? [],
           filters,
           now: nowIso,
         });
