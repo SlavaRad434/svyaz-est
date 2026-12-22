@@ -23,8 +23,8 @@ export interface DemoTestRequest {
 export type DemoTestStage =
   | { phase: 'preparation'; label: string; progress: number }
   | { phase: 'probe'; label: string; progress: number; rttMs: number | null }
-  | { phase: 'download'; label: string; progress: number }
-  | { phase: 'upload'; label: string; progress: number }
+  | { phase: 'download'; label: string; progress: number; mbps?: number }
+  | { phase: 'upload'; label: string; progress: number; mbps?: number }
   | { phase: 'finishing'; label: string; progress: number };
 
 export type DemoTestResult =

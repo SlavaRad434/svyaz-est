@@ -5,11 +5,11 @@ import { LoginPage } from '@/pages/login/LoginPage';
 import { MapPage } from '@/pages/map/MapPage';
 import { ModerationPage } from '@/pages/moderation/ModerationPage';
 import { MyObservationsPage } from '@/pages/my-observations/MyObservationsPage';
-import { TestPage } from '@/pages/test/TestPage';
 import { DemoMenu } from '@/widgets/header/DemoMenu';
 import { AccountButton } from '@/widgets/header/AccountButton';
 import { AdminRoute } from '@/app/AdminRoute';
 import { MethodologyModal } from '@/widgets/methodology/MethodologyModal';
+import { TestModal } from '@/widgets/test-run/TestModal';
 import { useRole } from '@/shared/app-state/roles';
 import { flushPendingQueue } from '@/features/test-run/delivery';
 
@@ -33,9 +33,7 @@ export function App() {
           <DemoMenu />
         </Group>
         <Group className="app-header__actions" gap="sm" wrap="nowrap">
-          <Button component={Link} to="/test" size="compact-md" className="tap-target">
-            Запустить тест
-          </Button>
+          <TestModal />
           <MethodologyModal />
           {admin && (
             <Button
@@ -64,7 +62,6 @@ export function App() {
           />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/me" element={<MyObservationsPage />} />
-          <Route path="/test" element={<TestPage />} />
           <Route path="*" element={<MapPage />} />
         </Routes>
       </div>

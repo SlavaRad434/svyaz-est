@@ -90,7 +90,12 @@ async function measureDownload(
     const buffer = await response.arrayBuffer();
     total += buffer.byteLength;
     done += 1;
-    onStage({ phase: 'download', label: 'Загрузка', progress: (done / streams) * 0.95 });
+    onStage({
+      phase: 'download',
+      label: 'Загрузка',
+      progress: (done / streams) * 0.95,
+      mbps: Number(toMbps(total, performance.now() - started).toFixed(1)),
+    });
   });
   await Promise.all(workers);
   const elapsed = performance.now() - started;
@@ -117,7 +122,12 @@ async function measureUpload(
     await response.arrayBuffer();
     total += payload.length;
     done += 1;
-    onStage({ phase: 'upload', label: 'Отправка', progress: (done / UPLOAD_PARALLEL) * 0.98 });
+    onStage({
+      phase: 'upload',
+      label: 'Отправка',
+      progress: (done / UPLOAD_PARALLEL) * 0.98,
+      mbps: Number(toMbps(total, performance.now() - started).toFixed(1)),
+    });
   });
   await Promise.all(workers);
   const elapsed = performance.now() - started;

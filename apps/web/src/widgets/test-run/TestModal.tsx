@@ -1,10 +1,21 @@
 import { useCallback, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Alert, Badge, Button, Card, Group, Loader, Progress, Select, SimpleGrid, Stack, Text, Title } from '@mantine/core';
+import { useNavigate } from 'react-router-dom';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  Modal,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+} from '@mantine/core';
 import type { ObservationReceipt } from '@svyaz-est/contracts';
 import { gateway } from '@/shared/api/gateway';
 import { api } from '@/shared/api/api';
-import { runRealTest } from '@/features/test-run/probe';
 import { useRole } from '@/shared/app-state/roles';
 import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '@/shared/api/DemoGateway';
 import {
@@ -13,8 +24,10 @@ import {
   type DemoTestResult,
   type DemoTestStage,
 } from '@/features/test-run/simulator';
+import { runRealTest } from '@/features/test-run/probe';
 import { pendingQueue } from '@/features/test-run/queue';
 import { flushPendingQueue } from '@/features/test-run/delivery';
+import { TestGauge } from './TestGauge';
 
 type Phase =
   | { name: 'idle' }
@@ -26,7 +39,7 @@ type Phase =
       result: DemoTestResult;
       receipt: ObservationReceipt | null;
       submitError: string | null;
-            pending: number;
+      pending: number;
     };
 
 const OUTCOME_PRESETS = [
@@ -37,8 +50,9 @@ const OUTCOME_PRESETS = [
   { value: 'unknown-metadata', label: 'Метаданные недоступны' },
 ];
 
-export function TestPage() {
+export function TestModal() {
   const navigate = useNavigate();
+  const [opened, setOpened] = useState(false);
   const [preset, setPreset] = useState<DemoTestOutcomePreset>('success');
   const [phase, setPhase] = useState<Phase>({ name: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
@@ -76,11 +90,9 @@ export function TestPage() {
         return;
       }
       if (result.kind === 'local-only') {
-
         setPhase({ name: 'done', result, receipt: null, submitError: null, pending: pendingQueue.list().length });
         return;
       }
-
 
       pendingQueue.enqueue({
         input: result.input,
@@ -113,7 +125,7 @@ export function TestPage() {
 
   const reset = useCallback(() => setPhase({ name: 'idle' }), []);
 
-    const retryDelivery = useCallback(async () => {
+  const retryDelivery = useCallback(async () => {
     let receipt: ObservationReceipt | null = null;
     try {
       await flushPendingQueue((value) => {
@@ -134,36 +146,44 @@ export function TestPage() {
     });
   }, []);
 
-  return (
-    <Stack mih="100%" p="md" gap="md">
-      <Group justify="space-between">
-        <Title order={3}>Тест связи</Title>
-        {api.mode === 'demo' && (
-          <Badge variant="light" color="orange">
-            Демо
-          </Badge>
-        )}
-      </Group>
+  const close = useCallback(() => {
+    abortRef.current?.abort();
+    setOpened(false);
+    reset();
+  }, [reset]);
 
-      <Card withBorder radius="md" shadow="sm">
-        <Stack gap="sm">
-          <Group justify="space-between">
-            <Text size="sm">
-              Лимит трафика: <b>{trafficMb} МБ</b> · Длительность: не более{' '}
-              <b>{Math.round(DEMO_DURATION_LIMIT_MS / 1000)} секунд</b>
-            </Text>
-            <Text size="sm" c={guest ? 'orange' : 'blue'}>
-              {guest ? 'Без привязки к аккаунту' : 'От имени аккаунта участника'}
-            </Text>
+  return (
+    <>
+      <Button size="compact-md" className="tap-target" onClick={() => setOpened(true)}>
+        Запустить тест
+      </Button>
+      <Modal
+        opened={opened}
+        onClose={close}
+        title={
+          <Group justify="space-between" w="100%">
+            <Text fw={700} size="lg">Тест связи</Text>
+            {api.mode === 'demo' && (
+              <Badge variant="light" color="orange">Демо</Badge>
+            )}
           </Group>
+        }
+        size="md"
+        centered
+        closeOnClickOutside={phase.name !== 'running'}
+        closeOnEscape={phase.name !== 'running'}
+        withCloseButton={phase.name !== 'running'}
+      >
+        <Stack gap="md">
           <Text size="xs" c="dimmed">
-            Показатели, место и метаданные заполняются автоматически. Позиция в демо —
-            центр пилота, ячейка demo-izh-v1:0:0.
+            Лимит трафика: <b>{trafficMb} МБ</b> · Длительность: не более{' '}
+            <b>{Math.round(DEMO_DURATION_LIMIT_MS / 1000)} секунд</b> ·{' '}
+            {guest ? 'без привязки к аккаунту' : 'от имени аккаунта участника'}
           </Text>
 
           {phase.name === 'idle' && (
-            <>
-              {api.mode === 'demo' && (
+            <Stack gap="sm">
+              {api.mode === 'demo' ? (
                 <Select
                   label="Демо-исход теста"
                   data={OUTCOME_PRESETS}
@@ -171,37 +191,28 @@ export function TestPage() {
                   onChange={(value) => value && setPreset(value as DemoTestOutcomePreset)}
                   allowDeselect={false}
                 />
-              )}
-              {api.mode === 'http' && (
+              ) : (
                 <Text size="xs" c="dimmed">
-                  Реальный замер по каналу Cloudflare: пинг, загрузка и отдача считаются по
-                  переданным байтам; лимит трафика берётся из тестовой сессии.
+                  Пинг, загрузка и отдача считаются по переданным байтам до твоего
+                  измерительного узла; лимит трафика берётся из тестовой сессии.
                 </Text>
               )}
-              <Button onClick={() => void start()} className="tap-target">Запустить тест</Button>
-            </>
+              <Button onClick={() => void start()} className="tap-target" size="md">
+                Запустить тест
+              </Button>
+            </Stack>
           )}
 
           {phase.name === 'creating' && (
-            <Group gap="xs">
+            <Group gap="xs" justify="center" p="xl">
               <Loader size="sm" />
-              <Text size="sm" c="dimmed">
-                Создаётся тестовая сессия…
-              </Text>
+              <Text size="sm" c="dimmed">Создаётся тестовая сессия…</Text>
             </Group>
           )}
 
           {phase.name === 'running' && (
-            <Stack gap="xs">
-              <Text size="sm" fw={600}>
-                {phase.stage.label}
-              </Text>
-              <Progress value={Math.round(phase.stage.progress * 100)} animated />
-              {phase.stage.phase === 'probe' && phase.stage.rttMs !== null && (
-                <Text size="xs" c="dimmed">
-                  Отклик: {phase.stage.rttMs} мс
-                </Text>
-              )}
+            <Stack align="center" gap="md" p="sm">
+              <TestGauge stage={phase.stage} />
               <Button variant="light" color="red" onClick={cancel} className="tap-target">
                 Отменить
               </Button>
@@ -209,31 +220,30 @@ export function TestPage() {
           )}
 
           {phase.name === 'submitting' && (
-            <Group gap="xs">
+            <Group gap="xs" justify="center" p="xl">
               <Loader size="sm" />
-              <Text size="sm" c="dimmed">
-                Отправляется наблюдение…
-              </Text>
+              <Text size="sm" c="dimmed">Отправляется наблюдение…</Text>
             </Group>
           )}
 
           {phase.name === 'done' && (
-            <DoneView
+            <TestResultView
               phase={phase}
-              onMap={() => navigate('/')}
+              onMap={() => {
+                close();
+                navigate('/');
+              }}
               onRepeat={reset}
               onRetryDelivery={() => void retryDelivery()}
             />
           )}
         </Stack>
-      </Card>
-
-      <Link to="/">← К карте</Link>
-    </Stack>
+      </Modal>
+    </>
   );
 }
 
-function DoneView({
+function TestResultView({
   phase,
   onMap,
   onRepeat,
@@ -248,32 +258,18 @@ function DoneView({
   if (submitError) {
     return (
       <Stack gap="sm">
-        <Alert color="red" title="Не удалось подтвердить отправку">
-          {submitError}
-        </Alert>
+        <Alert color="red" title="Не удалось подтвердить отправку">{submitError}</Alert>
         <PendingNotice pending={pending} onRetryDelivery={onRetryDelivery} />
-        <Group>
-          <Button onClick={onRepeat} className="tap-target">Повторить тест</Button>
-          <Button variant="light" onClick={onMap} className="tap-target">
-            К карте
-          </Button>
-        </Group>
+        <ResultActions onMap={onMap} onRepeat={onRepeat} />
       </Stack>
     );
   }
   if (result.kind === 'cancelled') {
     return (
       <Stack gap="sm">
-        <Alert color="gray" title="Тест отменён">
-          Отмена не создаёт события сетевой ошибки.
-        </Alert>
+        <Alert color="gray" title="Тест отменён">Отмена не создаёт события сетевой ошибки.</Alert>
         <PendingNotice pending={pending} onRetryDelivery={onRetryDelivery} />
-        <Group>
-          <Button onClick={onRepeat} className="tap-target">Повторить тест</Button>
-          <Button variant="light" onClick={onMap} className="tap-target">
-            К карте
-          </Button>
-        </Group>
+        <ResultActions onMap={onMap} onRepeat={onRepeat} />
       </Stack>
     );
   }
@@ -284,17 +280,12 @@ function DoneView({
           Результат сохранён локально и показан ниже. Публикация на карте невозможна:
           место определить не удалось, поля для ручного ввода отсутствуют.
         </Alert>
-        <MetricsView
+        <TestMetrics
           downloadMbps={result.metrics.downloadMbps}
           uploadMbps={result.metrics.uploadMbps}
           rttMs={result.metrics.rttMs}
         />
-        <Group>
-          <Button onClick={onRepeat} className="tap-target">Повторить тест</Button>
-          <Button variant="light" onClick={onMap} className="tap-target">
-            К карте
-          </Button>
-        </Group>
+        <ResultActions onMap={onMap} onRepeat={onRepeat} />
       </Stack>
     );
   }
@@ -312,12 +303,7 @@ function DoneView({
           </Text>
         )}
         <PendingNotice pending={pending} onRetryDelivery={onRetryDelivery} />
-        <Group>
-          <Button onClick={onRepeat} className="tap-target">Повторить тест</Button>
-          <Button variant="light" onClick={onMap} className="tap-target">
-            К карте
-          </Button>
-        </Group>
+        <ResultActions onMap={onMap} onRepeat={onRepeat} />
       </Stack>
     );
   }
@@ -329,23 +315,29 @@ function DoneView({
         {pending > 0
           ? 'Результат сохранён в локальной очереди и будет доставлен автоматически при восстановлении связи.'
           : excludedByMetadata
-            ? 'Запись сохранена, но не входит в мобильный рейтинг: метаданные недоступны (оператор/транспорт неизвестны).'
+            ? 'Запись сохранена, но не входит в мобильный рейтинг: метаданные недоступны.'
             : 'Запись сохранена и участвует в оценке ячейки после общих проверок.'}
         {receipt && ` Квитанция ${receipt.id.slice(0, 8)}… от ${receipt.submittedAt}.`}
       </Alert>
-      <MetricsView
+      <TestMetrics
         downloadMbps={result.input.downloadMbps}
         uploadMbps={result.input.uploadMbps}
         rttMs={result.input.rttMs}
       />
       <PendingNotice pending={pending} onRetryDelivery={onRetryDelivery} />
-      <Group>
-        <Button onClick={onMap} className="tap-target">К карте</Button>
-        <Button variant="light" onClick={onRepeat} className="tap-target">
-          Повторить тест
-        </Button>
-      </Group>
+      <ResultActions onMap={onMap} onRepeat={onRepeat} />
     </Stack>
+  );
+}
+
+function ResultActions({ onMap, onRepeat }: { onMap: () => void; onRepeat: () => void }) {
+  return (
+    <Group>
+      <Button onClick={onMap} className="tap-target">К карте</Button>
+      <Button variant="light" onClick={onRepeat} className="tap-target">
+        Повторить тест
+      </Button>
+    </Group>
   );
 }
 
@@ -371,7 +363,7 @@ function PendingNotice({
   );
 }
 
-function MetricsView({
+function TestMetrics({
   downloadMbps,
   uploadMbps,
   rttMs,
@@ -382,26 +374,27 @@ function MetricsView({
 }) {
   return (
     <SimpleGrid cols={3}>
-      <div>
-        <Text size="xs" c="dimmed">
-          Загрузка
+      <Card withBorder radius="md" p="sm" className="test-metric">
+        <Text size="xs" c="dimmed">Загрузка</Text>
+        <Text className="test-metric__value" fw={700} size="lg">
+          {downloadMbps.toFixed(1)}
         </Text>
-        <Text fw={600}>
-          {downloadMbps.toFixed(1)} Мбит/с
+        <Text size="xs" c="dimmed">Мбит/с</Text>
+      </Card>
+      <Card withBorder radius="md" p="sm" className="test-metric">
+        <Text size="xs" c="dimmed">Отдача</Text>
+        <Text className="test-metric__value" fw={700} size="lg">
+          {uploadMbps.toFixed(1)}
         </Text>
-      </div>
-      <div>
-        <Text size="xs" c="dimmed">
-          Отдача
+        <Text size="xs" c="dimmed">Мбит/с</Text>
+      </Card>
+      <Card withBorder radius="md" p="sm" className="test-metric">
+        <Text size="xs" c="dimmed">Задержка</Text>
+        <Text className="test-metric__value" fw={700} size="lg">
+          {rttMs}
         </Text>
-        <Text fw={600}>{uploadMbps.toFixed(1)} Мбит/с</Text>
-      </div>
-      <div>
-        <Text size="xs" c="dimmed">
-          Задержка
-        </Text>
-        <Text fw={600}>{rttMs} мс</Text>
-      </div>
+        <Text size="xs" c="dimmed">мс</Text>
+      </Card>
     </SimpleGrid>
   );
 }
