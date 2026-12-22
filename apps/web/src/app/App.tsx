@@ -9,9 +9,13 @@ import { MyObservationsPage } from '@/pages/my-observations/MyObservationsPage';
 import { TestPage } from '@/pages/test/TestPage';
 import { DemoMenu } from '@/widgets/header/DemoMenu';
 import { AccountButton } from '@/widgets/header/AccountButton';
+import { AdminRoute } from '@/app/AdminRoute';
+import { useRole } from '@/shared/app-state/roles';
 import { flushPendingQueue } from '@/features/test-run/delivery';
 
 export function App() {
+  const { admin } = useRole();
+
   useEffect(() => {
 
     void flushPendingQueue();
@@ -41,15 +45,17 @@ export function App() {
           >
             Методика
           </Button>
-          <Button
-            component={Link}
-            to="/admin"
-            variant="light"
-            size="compact-md"
-            className="tap-target"
-          >
-            Модерация
-          </Button>
+          {admin && (
+            <Button
+              component={Link}
+              to="/admin"
+              variant="light"
+              size="compact-md"
+              className="tap-target"
+            >
+              Модерация
+            </Button>
+          )}
           <AccountButton />
         </Group>
       </header>
@@ -57,7 +63,14 @@ export function App() {
         <Routes>
           <Route path="/" element={<MapPage />} />
           <Route path="/methodology" element={<MethodologyPage />} />
-          <Route path="/admin" element={<ModerationPage />} />
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <ModerationPage />
+              </AdminRoute>
+            }
+          />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/me" element={<MyObservationsPage />} />
           <Route path="/test" element={<TestPage />} />
