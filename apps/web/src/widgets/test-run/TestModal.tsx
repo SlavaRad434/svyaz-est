@@ -20,6 +20,7 @@ import { useRole } from '@/shared/app-state/roles';
 import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '@/shared/api/DemoGateway';
 import {
   runDemoTest,
+  type DemoTestContext,
   type DemoTestOutcomePreset,
   type DemoTestResult,
   type DemoTestStage,
@@ -28,6 +29,33 @@ import { runRealTest } from '@/features/test-run/probe';
 import { pendingQueue } from '@/features/test-run/queue';
 import { flushPendingQueue } from '@/features/test-run/delivery';
 import { TestGauge } from './TestGauge';
+
+const NETWORK_LABELS: Record<string, string> = {
+  '2g': '2G',
+  '3g': '3G',
+  '4g': '4G',
+  unknown: 'тип сети неизвестен',
+};
+
+function ContextBadges({ context }: { context: DemoTestContext | null }) {
+  if (!context) {
+    return null;
+  }
+  return (
+    <Group gap="xs">
+      <Badge variant="light" color={context.cellId ? 'blue' : 'gray'}>
+        {context.cellId ? `Квадрат: ${context.cellId}` : 'Геолокация не определена'}
+      </Badge>
+      <Badge variant="light" color="blue">{NETWORK_LABELS[context.networkType] ?? context.networkType}</Badge>
+      <Badge variant="light" color="blue">
+        {context.transport === 'unknown' ? 'транспорт неизвестен' : context.transport}
+      </Badge>
+      {!context.operatorKnown && (
+        <Badge variant="light" color="gray">оператор недоступен из браузера</Badge>
+      )}
+    </Group>
+  );
+}
 
 type Phase =
   | { name: 'idle' }
@@ -56,6 +84,7 @@ export function TestModal() {
   const [preset, setPreset] = useState<DemoTestOutcomePreset>('success');
   const [phase, setPhase] = useState<Phase>({ name: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
+  const [context, setContext] = useState<DemoTestContext | null>(null);
   const { guest } = useRole();
 
   const trafficMb = Math.round(DEMO_TRAFFIC_LIMIT_BYTES / (1024 * 1024));
@@ -74,12 +103,14 @@ export function TestModal() {
       const controller = new AbortController();
       abortRef.current = controller;
       setPhase({ name: 'running', stage: { phase: 'preparation', label: 'Подготовка', progress: 0 } });
+      setContext(null);
       const request = {
         outcome: preset,
         cellId: 'demo-izh-v1:0:0',
         gridVersion: 'demo-izh-v1',
         signal: controller.signal,
         onStage: (stage: DemoTestStage) => setPhase({ name: 'running', stage }),
+        onContext: (value: DemoTestContext) => setContext(value),
       };
       const result =
         api.mode === 'http'
@@ -212,6 +243,7 @@ export function TestModal() {
 
           {phase.name === 'running' && (
             <Stack align="center" gap="md" p="sm">
+              <ContextBadges context={context} />
               <TestGauge stage={phase.stage} />
               <Button variant="light" color="red" onClick={cancel} className="tap-target">
                 Отменить
@@ -255,6 +287,15 @@ function TestResultView({
   onRetryDelivery: () => void;
 }) {
   const { result, receipt, submitError, pending } = phase;
+  const resultContext: DemoTestContext | null =
+    result.kind === 'publishable'
+      ? {
+          cellId: result.input.cellId,
+          networkType: result.input.networkType,
+          transport: result.input.transport,
+          operatorKnown: result.input.operatorId !== null,
+        }
+      : null;
   if (submitError) {
     return (
       <Stack gap="sm">
@@ -311,6 +352,7 @@ function TestResultView({
     result.input.operatorId === null || result.input.transport === 'unknown';
   return (
     <Stack gap="sm">
+      <ContextBadges context={resultContext} />
       <Alert color={pending > 0 ? 'orange' : 'green'} title={pending > 0 ? 'Замер выполнен, отправка не подтверждена' : 'Замер выполнен и принят'}>
         {pending > 0
           ? 'Результат сохранён в локальной очереди и будет доставлен автоматически при восстановлении связи.'

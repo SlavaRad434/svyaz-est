@@ -18,6 +18,14 @@ export interface DemoTestRequest {
   gridVersion: string;
   signal: AbortSignal;
   onStage: (stage: DemoTestStage) => void;
+  onContext?: (context: DemoTestContext) => void;
+}
+
+export interface DemoTestContext {
+  cellId: string | null;
+  networkType: string;
+  transport: string;
+  operatorKnown: boolean;
 }
 
 export type DemoTestStage =

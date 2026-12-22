@@ -1,4 +1,4 @@
-import { Stack, Text } from '@mantine/core';
+import { Loader, Stack, Text } from '@mantine/core';
 import type { DemoTestStage } from '@/features/test-run/simulator';
 import { UserIcon } from '@/widgets/header/UserIcon';
 
@@ -6,6 +6,11 @@ const RADIUS = 64;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 function PhaseIcon({ stage }: { stage: DemoTestStage }) {
+  if (stage.phase === 'preparation' || stage.phase === 'finishing') {
+    return (
+      <Loader size="md" type="dots" />
+    );
+  }
   if (stage.phase === 'probe') {
     return (
       <div className="test-radar">
