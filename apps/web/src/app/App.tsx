@@ -8,12 +8,10 @@ import { ModerationPage } from '@/pages/moderation/ModerationPage';
 import { MyObservationsPage } from '@/pages/my-observations/MyObservationsPage';
 import { TestPage } from '@/pages/test/TestPage';
 import { DemoMenu } from '@/widgets/header/DemoMenu';
-import { useRole } from '@/shared/app-state/roles';
+import { AccountButton } from '@/widgets/header/AccountButton';
 import { flushPendingQueue } from '@/features/test-run/delivery';
 
 export function App() {
-  const { guest } = useRole();
-
   useEffect(() => {
 
     void flushPendingQueue();
@@ -52,15 +50,7 @@ export function App() {
           >
             Модерация
           </Button>
-          {guest ? (
-            <Button component={Link} to="/login" size="compact-md" className="tap-target">
-              Войти
-            </Button>
-          ) : (
-            <Button component={Link} to="/me" size="compact-md" className="tap-target">
-              Мои записи
-            </Button>
-          )}
+          <AccountButton />
         </Group>
       </header>
       <div className="app-content">
