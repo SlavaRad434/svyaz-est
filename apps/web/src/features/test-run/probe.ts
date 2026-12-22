@@ -9,11 +9,21 @@ import type { DemoTestRequest, DemoTestResult } from './simulator';
 const CF_DOWN = 'https://speed.cloudflare.com/__down';
 const CF_UP = 'https://speed.cloudflare.com/__up';
 
-const PING_ATTEMPTS = 5;
+// Свой probe-узел (VITE_PROBE_URL=http://host:3002) приоритетнее Cloudflare.
+const OWN_BASE = (import.meta.env.VITE_PROBE_URL as string | undefined)?.replace(/\/$/, '');
+const DOWN_URL = (bytes: string) => (OWN_BASE ? `${OWN_BASE}/probe/download?bytes=${bytes}` : `${CF_DOWN}?bytes=${bytes}`);
+const UP_URL = () => (OWN_BASE ? `${OWN_BASE}/probe/upload` : `${CF_UP}`);
+const PING_URL = () => (OWN_BASE ? `${OWN_BASE}/probe/ping?nonce=` : `${CF_DOWN}?bytes=0&nonce=`);
+
+const PING_ATTEMPTS = 7;
+
+const DOWNLOAD_PARALLEL = 5;
 
 const DOWNLOAD_CHUNK_BYTES = 2_000_000;
 
-const UPLOAD_BYTES = 1_000_000;
+const UPLOAD_PARALLEL = 3;
+
+const UPLOAD_STREAM_BYTES = 700_000;
 
 const SPEED_FLOOR_MBPS = 0.05;
 
@@ -28,7 +38,7 @@ async function fetchWithTimeout(url: string, init: RequestInit, signal: AbortSig
   const controller = new AbortController();
   const onOuterAbort = () => controller.abort();
   signal.addEventListener('abort', onOuterAbort, { once: true });
-  const timer = setTimeout(() => controller.abort(), 15_000);
+  const timer = setTimeout(() => controller.abort(), 20_000);
   try {
     return await fetch(url, { ...init, signal: controller.signal, cache: 'no-store' });
   } finally {
@@ -41,21 +51,25 @@ async function measureRtt(
   signal: AbortSignal,
   onStage: DemoTestRequest['onStage'],
 ): Promise<number> {
-  const samples: number[] = [];
+  // Минимум, а не медиана: он ближе всего к «чистой» задержке канала.
+  let minMs = Number.POSITIVE_INFINITY;
   for (let i = 0; i < PING_ATTEMPTS; i += 1) {
     const started = performance.now();
-    const response = await fetchWithTimeout(`${CF_DOWN}?bytes=0&nonce=${crypto.randomUUID()}`, { method: 'GET' }, signal);
+    const response = await fetchWithTimeout(
+      PING_URL() + crypto.randomUUID(),
+      { method: 'GET' },
+      signal,
+    );
     await response.arrayBuffer();
-    samples.push(performance.now() - started);
+    minMs = Math.min(minMs, performance.now() - started);
     onStage({
       phase: 'probe',
       label: `Проверка отклика (${i + 1}/${PING_ATTEMPTS})`,
       progress: (i + 1) / PING_ATTEMPTS,
-      rttMs: Math.round(Math.min(...samples)),
+      rttMs: Math.round(minMs),
     });
   }
-  samples.sort((a, b) => a - b);
-  return samples[Math.floor(samples.length / 2)]!;
+  return minMs;
 }
 
 async function measureDownload(
@@ -63,23 +77,25 @@ async function measureDownload(
   signal: AbortSignal,
   onStage: DemoTestRequest['onStage'],
 ): Promise<number> {
-  const chunks = Math.max(2, Math.min(6, Math.floor(totalBytes / DOWNLOAD_CHUNK_BYTES)));
-  const chunkBytes = Math.floor(totalBytes / chunks);
+  // Параллельные потоки — как в реальных спидтестах: один TCP-поток не раскрывает канал.
+  const streams = Math.min(DOWNLOAD_PARALLEL, Math.max(2, Math.floor(totalBytes / DOWNLOAD_CHUNK_BYTES)));
+  const chunkBytes = Math.floor(totalBytes / streams);
+  const started = performance.now();
+  let done = 0;
   let total = 0;
-  let elapsed = 0;
-  for (let i = 0; i < chunks; i += 1) {
-    const started = performance.now();
+  const workers = Array.from({ length: streams }, async () => {
     const response = await fetchWithTimeout(
-      `${CF_DOWN}?bytes=${chunkBytes}&nonce=${crypto.randomUUID()}`,
+      DOWN_URL(String(chunkBytes)) + '&nonce=' + crypto.randomUUID(),
       { method: 'GET' },
       signal,
     );
     const buffer = await response.arrayBuffer();
-    elapsed += performance.now() - started;
     total += buffer.byteLength;
-    const progress = (i + 1) / chunks;
-    onStage({ phase: 'download', label: 'Загрузка', progress: progress * 0.95 });
-  }
+    done += 1;
+    onStage({ phase: 'download', label: 'Загрузка', progress: (done / streams) * 0.95 });
+  });
+  await Promise.all(workers);
+  const elapsed = performance.now() - started;
   return Math.max(toMbps(total, elapsed), SPEED_FLOOR_MBPS);
 }
 
@@ -89,18 +105,26 @@ async function measureUpload(
   onStage: DemoTestRequest['onStage'],
 ): Promise<number> {
   // text/plain — safelisted Content-Type: POST уходит без CORS-preflight.
-  const payload = '0'.repeat(Math.min(UPLOAD_BYTES, budgetBytes));
-  const bytes = payload.length;
+  const streamBytes = Math.min(UPLOAD_STREAM_BYTES, Math.floor(budgetBytes / UPLOAD_PARALLEL));
+  const payload = '0'.repeat(streamBytes);
   const started = performance.now();
-  const response = await fetchWithTimeout(
-    `${CF_UP}?nonce=${crypto.randomUUID()}`,
-    { method: 'POST', body: payload },
-    signal,
-  );
-  await response.arrayBuffer();
-  const mbps = toMbps(bytes, performance.now() - started);
+  let done = 0;
+  let total = 0;
+  const workers = Array.from({ length: UPLOAD_PARALLEL }, async () => {
+    const response = await fetchWithTimeout(
+      UP_URL() + '?nonce=' + crypto.randomUUID(),
+      { method: 'POST', body: payload },
+      signal,
+    );
+    await response.arrayBuffer();
+    total += payload.length;
+    done += 1;
+    onStage({ phase: 'upload', label: 'Отправка', progress: (done / UPLOAD_PARALLEL) * 0.98 });
+  });
+  await Promise.all(workers);
+  const elapsed = performance.now() - started;
   onStage({ phase: 'upload', label: 'Отправка', progress: 1 });
-  return Math.max(mbps, SPEED_FLOOR_MBPS);
+  return Math.max(toMbps(total, elapsed), SPEED_FLOOR_MBPS);
 }
 
 export async function runRealTest(
@@ -114,7 +138,7 @@ export async function runRealTest(
 
     const rttMs = Math.round(await measureRtt(signal, onStage));
 
-    const uploadBudget = Math.min(UPLOAD_BYTES, session.trafficLimitBytes);
+    const uploadBudget = Math.min(UPLOAD_STREAM_BYTES * UPLOAD_PARALLEL, session.trafficLimitBytes);
     const downloadBudget = Math.max(DOWNLOAD_CHUNK_BYTES, session.trafficLimitBytes - uploadBudget);
     const downloadMbps = await measureDownload(downloadBudget, signal, onStage);
     failedAt = 'upload';
