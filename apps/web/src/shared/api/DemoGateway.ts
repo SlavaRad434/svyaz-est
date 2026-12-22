@@ -65,7 +65,10 @@ export class DemoGateway implements DataGateway {
     byCell: Map<string, EvaluationObservation[]>;
   } | null = null;
 
+  private readonly nowAt: string;
+
   constructor(now: Date = new Date()) {
+    this.nowAt = now.toISOString();
     this.store = new DemoStore();
     this.store.addAll(buildDemoObservations(now));
   }
@@ -79,7 +82,7 @@ export class DemoGateway implements DataGateway {
   }
 
   async getMapCells(filters: CellFilters, bbox?: Bbox): Promise<MapCellsResponse> {
-    const now = new Date().toISOString();
+    const now = this.nowAt;
     const { grid, cellIds } = this.viewportWindow(bbox);
     const byCell = this.groupByGrid(grid);
 
@@ -127,7 +130,7 @@ export class DemoGateway implements DataGateway {
       gridVersion: grid.gridVersion,
       observations: byCell.get(cellId) ?? [],
       filters,
-      now: new Date().toISOString(),
+      now: this.nowAt,
     });
   }
 

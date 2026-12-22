@@ -47,8 +47,10 @@ let seq = 0;
 function uuid(seed: string): string {
   seq += 1;
   const tail = String(seq).padStart(6, '0');
-  // Префикс в hex: UUID допускает только hex-символы.
-  const prefix = Buffer.from(seed, 'utf8').toString('hex').slice(0, 6).padEnd(6, '0');
+  // Префикс в hex без Node Buffer (код должен работать и в браузере); нечётная длина добивается нулём.
+  const utf8 = new TextEncoder().encode(seed);
+  const hex = Array.from(utf8, (b) => b.toString(16).padStart(2, '0')).join('');
+  const prefix = (hex.length % 2 === 0 ? hex : `0${hex}`).slice(0, 6).padEnd(6, '0');
   return `00000000-0000-4000-8000-${prefix}${tail}`;
 }
 

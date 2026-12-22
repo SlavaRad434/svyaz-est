@@ -12,6 +12,7 @@ const listeners = new Set<Listener>();
 let httpRole: DemoRole = 'guest';
 let httpVersion = 0;
 let meFetched = false;
+let snapshotCache: AppStateSnapshot = { role: 'guest', snapshotVersion: 0 };
 
 function emit(): void {
   for (const listener of listeners) {
@@ -46,9 +47,13 @@ export const appState = {
   },
 
   getSnapshot(): AppStateSnapshot {
-    return api.mode === 'http'
-      ? { role: httpRole, snapshotVersion: httpVersion }
-      : { role: demoStore.role, snapshotVersion: demoStore.snapshotVersion };
+    // useSyncExternalStore требует стабильную ссылку: пересоздаём объект только при смене роли/версии.
+    const role = api.mode === 'http' ? httpRole : demoStore.role;
+    const version = api.mode === 'http' ? httpVersion : demoStore.snapshotVersion;
+    if (snapshotCache.role !== role || snapshotCache.snapshotVersion !== version) {
+      snapshotCache = { role, snapshotVersion: version };
+    }
+    return snapshotCache;
   },
 
     setRole(role: DemoRole): void {
