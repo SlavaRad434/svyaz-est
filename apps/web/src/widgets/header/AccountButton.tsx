@@ -39,15 +39,18 @@ export function AccountButton() {
 
   if (guest) {
     return (
-      <Button
-        component={Link}
-        to="/login"
-        size="compact-md"
-        className="tap-target"
-        leftSection={<YandexIcon />}
-      >
-        Войти через Яндекс
-      </Button>
+      <Tooltip label="Войти через Яндекс" openDelay={300}>
+        <ActionIcon
+          component={Link}
+          to="/login"
+          size="lg"
+          variant="default"
+          className="tap-target"
+          aria-label="Войти через Яндекс"
+        >
+          <YandexIcon size={22} />
+        </ActionIcon>
+      </Tooltip>
     );
   }
 
