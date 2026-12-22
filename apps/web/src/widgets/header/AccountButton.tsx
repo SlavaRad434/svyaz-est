@@ -45,7 +45,7 @@ export function AccountButton() {
         size="compact-md"
         variant="default"
         className="tap-target"
-        leftSection={<YandexIcon />}
+        rightSection={<YandexIcon />}
       >
         Вход
       </Button>
