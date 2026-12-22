@@ -1,47 +1,50 @@
 export function GridColorsSvg() {
-  const cells: Array<{ fill: string; label: string }> = [
-    { fill: '#2fb26d', label: '≥80% прошли профиль' },
-    { fill: '#e8a13c', label: '≥50% прошли профиль' },
-    { fill: '#d64545', label: '<50% прошли профиль' },
-    { fill: '#b8c0cc', label: 'мало данных' },
+  const legend: Array<{ fill: string; label: string }> = [
+    { fill: '#2fb26d', label: 'зелёный — от 80% прошли профиль' },
+    { fill: '#e8a13c', label: 'жёлтый — от 50% прошли профиль' },
+    { fill: '#d64545', label: 'красный — ниже 50%' },
+    { fill: '#b8c0cc', label: 'серый — недостаточно данных' },
+  ];
+  const positions: Array<[number, number]> = [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [0, 1],
+    [1, 1],
+    [2, 1],
   ];
   return (
-    <svg viewBox="0 0 320 110" width="100%" role="img" aria-label="Пример раскраски сетки">
-      <rect x="0" y="0" width="320" height="110" rx="8" fill="#f2f5f9" />
-      {[
-        [0, 0],
-        [1, 0],
-        [2, 0],
-        [0, 1],
-        [1, 1],
-        [2, 1],
-      ].map((position, i) => {
+    <svg viewBox="0 0 460 104" width="100%" role="img" aria-label="Как красятся ячейки сетки">
+      <rect x="0" y="0" width="460" height="104" rx="8" fill="#f2f5f9" />
+      {positions.map((position, i) => {
         const col = position[0]!;
         const row = position[1]!;
-        const cell = cells[i % 4]!;
+        const fill = legend[i % 4]!.fill;
         return (
-          <g key={i}>
-            <rect
-              x={20 + col * 60}
-              y={18 + row * 34}
-              width="52"
-              height="26"
-              rx="3"
-              fill={cell.fill}
-              opacity={i === 5 ? 0.4 : 0.85}
-            />
-          </g>
+          <rect
+            key={i}
+            x={18 + col * 56}
+            y={14 + row * 36}
+            width="48"
+            height="28"
+            rx="3"
+            fill={fill}
+            opacity={i === 5 ? 0.4 : 0.85}
+          />
         );
       })}
-      <g fontSize="10" fill="#444">
-        <rect x="212" y="16" width="12" height="12" rx="2" fill="#2fb26d" />
-        <text x="230" y="26">{cells[0]!.label}</text>
-        <rect x="212" y="40" width="12" height="12" rx="2" fill="#e8a13c" />
-        <text x="230" y="50">{cells[1]!.label}</text>
-        <rect x="212" y="64" width="12" height="12" rx="2" fill="#d64545" />
-        <text x="230" y="74">{cells[2]!.label}</text>
-        <rect x="212" y="88" width="12" height="12" rx="2" fill="#b8c0cc" />
-        <text x="230" y="98">{cells[3]!.label}</text>
+      <text x="104" y="96" textAnchor="middle" fontSize="11" fill="#666">
+        ячейки видимой области
+      </text>
+      <g fontSize="11" fill="#444">
+        {legend.map((item, i) => (
+          <g key={item.label}>
+            <rect x="236" y={16 + i * 20} width="12" height="12" rx="2" fill={item.fill} />
+            <text x="254" y={26 + i * 20}>
+              {item.label}
+            </text>
+          </g>
+        ))}
       </g>
     </svg>
   );
