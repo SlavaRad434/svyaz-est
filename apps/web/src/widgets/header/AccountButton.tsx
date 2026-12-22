@@ -10,7 +10,6 @@ import {
   Modal,
   Stack,
   Text,
-  Tooltip,
 } from '@mantine/core';
 import { useRole } from '@/shared/app-state/roles';
 import { appState } from '@/shared/app-state/appState';
@@ -70,11 +69,9 @@ export function AccountButton() {
     <>
       <HoverCard width={200} position="bottom-end" shadow="md" withinPortal>
         <HoverCard.Target>
-          <Tooltip label="Аккаунт" openDelay={300}>
-            <ActionIcon variant="default" size="lg" className="tap-target" aria-label="Аккаунт">
-              <UserIcon />
-            </ActionIcon>
-          </Tooltip>
+          <ActionIcon variant="default" size="lg" className="tap-target" aria-label="Аккаунт">
+            <UserIcon />
+          </ActionIcon>
         </HoverCard.Target>
         <HoverCard.Dropdown>
           <Stack gap="xs">
