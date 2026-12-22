@@ -345,17 +345,13 @@ function TestResultView({
       </Stack>
     );
   }
-  const excludedByMetadata =
-    result.input.operatorId === null || result.input.transport === 'unknown';
   return (
     <Stack gap="sm">
       <ContextBadges context={resultContext} />
       <Alert color={pending > 0 ? 'orange' : 'green'} title={pending > 0 ? 'Замер выполнен, отправка не подтверждена' : 'Замер выполнен и принят'}>
         {pending > 0
           ? 'Результат сохранён в локальной очереди и будет доставлен автоматически при восстановлении связи.'
-          : excludedByMetadata
-            ? 'Запись сохранена, но не входит в мобильный рейтинг: метаданные недоступны.'
-            : 'Запись сохранена и участвует в оценке ячейки после общих проверок.'}
+          : 'Запись сохранена успешно.'}
         {receipt && ` Квитанция ${receipt.id.slice(0, 8)}... от ${receipt.submittedAt}.`}
       </Alert>
       <TestMetrics
