@@ -88,7 +88,7 @@ function rowToObservation(row: Record<string, unknown>): EvaluationObservation |
 
 const OBSERVATION_SELECT = `SELECT id, kind, attempt_id, test_session_id, author_id,
     cell_id, grid_version, occurred_at, status, operator_id, network_type,
-    transport, vpn, environment, download_mbps, upload_mbps, rtt_ms
+    transport, vpn, environment, download_mbps, upload_mbps, rtt_ms, isp_name
   FROM observations`;
 
 @Controller()
@@ -193,7 +193,7 @@ export class MiscController {
     }
     const rows = await pool.query(
       `SELECT id, cell_id, kind, status, occurred_at,
-              download_mbps, upload_mbps, rtt_ms
+              download_mbps, upload_mbps, rtt_ms, isp_name
          FROM observations
         WHERE author_id = $1
         ORDER BY occurred_at DESC
@@ -210,6 +210,7 @@ export class MiscController {
         downloadMbps: row.download_mbps,
         uploadMbps: row.upload_mbps,
         rttMs: row.rtt_ms,
+        ispName: row.isp_name ?? null,
       })),
     });
   }

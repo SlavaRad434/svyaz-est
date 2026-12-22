@@ -6,6 +6,7 @@ import {
 } from '@svyaz-est/contracts';
 import { pool } from './db';
 import { getSessionUser } from './session';
+import { clientIp, lookupIsp } from './isp';
 
 type AnyInput = Record<string, unknown>;
 
@@ -32,6 +33,9 @@ export class ObservationsController {
     const user = await getSessionUser(req);
     const input = parsed.data as AnyInput;
 
+    // Провайдер определяется сервером по ASN адреса клиента; сам IP не хранится (ADR-005).
+    const ispName = isFailure ? null : await lookupIsp(clientIp(req));
+
 
     const client = await pool.connect();
     try {
@@ -42,9 +46,9 @@ export class ObservationsController {
            status, operator_id, network_type, transport, vpn, environment,
            download_mbps, upload_mbps, rtt_ms, source, input_method,
            method_version, metadata_provenance, test_session_id,
-           stage, error_code, failure_metadata
+           stage, error_code, failure_metadata, isp_name
          ) VALUES (
-           $1,$2,$3,$4,$5,$6,'active',$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22
+           $1,$2,$3,$4,$5,$6,'active',$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23
          )
          ON CONFLICT (attempt_id) DO UPDATE SET submitted_at = observations.submitted_at
          RETURNING id`,
@@ -75,6 +79,7 @@ export class ObservationsController {
           isFailure && (input as AnyInput).metadata
             ? JSON.stringify((input as AnyInput).metadata)
             : null,
+          ispName,
         ],
       );
       const observationId = inserted.rows[0]!.id;

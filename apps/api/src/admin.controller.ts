@@ -35,7 +35,7 @@ export class AdminController {
     await requireAdmin(req);
     const result = await pool.query(
       `SELECT o.id, o.cell_id, o.grid_version, o.kind, o.occurred_at,
-              o.status, o.operator_id, o.network_type, o.download_mbps,
+              o.status, o.operator_id, o.network_type, o.download_mbps, o.isp_name,
               o.upload_mbps, o.rtt_ms, o.error_code, u.provider_subject AS author
          FROM observations o
          LEFT JOIN users u ON u.id = o.author_id

@@ -191,6 +191,7 @@ export interface AdminObservation {
   uploadMbps: number | null;
   rttMs: number | null;
   errorCode: string | null;
+  ispName: string | null;
 }
 
 export interface ModerationActionEntry {
@@ -212,6 +213,7 @@ export interface OwnObservation {
   downloadMbps: number | null;
   uploadMbps: number | null;
   rttMs: number | null;
+  ispName: string | null;
 }
 
 export interface DeletionEventEntry {

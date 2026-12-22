@@ -142,6 +142,7 @@ export class DemoGateway implements DataGateway {
       status: observation.status,
       occurredAt: observation.occurredAt,
       authorKind: observation.authorId === null ? 'guest' : 'member',
+      ispName: null,
       downloadMbps: observation.metrics?.downloadMbps ?? null,
       uploadMbps: observation.metrics?.uploadMbps ?? null,
       rttMs: observation.metrics?.rttMs ?? null,
@@ -183,6 +184,7 @@ export class DemoGateway implements DataGateway {
       .filter((observation) => observation.authorId === authorId)
       .map((observation) => ({
         id: observation.id,
+        ispName: null,
         cellId: observation.cellId,
         kind: observation.kind,
         status: observation.status,

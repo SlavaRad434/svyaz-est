@@ -131,6 +131,7 @@ export function MyObservationsPage() {
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Ячейка</Table.Th>
+                  <Table.Th>Сеть</Table.Th>
                   <Table.Th>Тип</Table.Th>
                   <Table.Th>Статус</Table.Th>
                   <Table.Th>Время</Table.Th>
@@ -143,6 +144,11 @@ export function MyObservationsPage() {
                   <Table.Tr key={row.id}>
                     <Table.Td>
                       <Text size="sm">{row.cellId}</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" c={row.ispName ? undefined : 'dimmed'}>
+                        {row.ispName ?? '—'}
+                      </Text>
                     </Table.Td>
                     <Table.Td>
                       <Text size="sm">
