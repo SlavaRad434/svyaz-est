@@ -203,12 +203,6 @@ export async function runRealTest(
       .catch(() => null);
 
     const connection = connectionInfo();
-    request.onContext?.({
-      cellId: located?.cellId ?? null,
-      networkType: connection.networkType,
-      transport: connection.transport,
-      operatorKnown: false,
-    });
 
     const rttMs = Math.round(await measureRtt(signal, onStage));
 

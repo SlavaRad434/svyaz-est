@@ -234,7 +234,7 @@ export function TestModal() {
           {phase.name === 'creating' && (
             <Group gap="xs" justify="center" p="xl">
               <Loader size="sm" />
-              <Text size="sm" c="dimmed">Создаётся тестовая сессия…</Text>
+              <Text size="sm" c="dimmed">Создаётся тестовая сессия...</Text>
             </Group>
           )}
 
@@ -251,7 +251,7 @@ export function TestModal() {
           {phase.name === 'submitting' && (
             <Group gap="xs" justify="center" p="xl">
               <Loader size="sm" />
-              <Text size="sm" c="dimmed">Отправляется наблюдение…</Text>
+              <Text size="sm" c="dimmed">Отправляется наблюдение...</Text>
             </Group>
           )}
 
@@ -356,7 +356,7 @@ function TestResultView({
           : excludedByMetadata
             ? 'Запись сохранена, но не входит в мобильный рейтинг: метаданные недоступны.'
             : 'Запись сохранена и участвует в оценке ячейки после общих проверок.'}
-        {receipt && ` Квитанция ${receipt.id.slice(0, 8)}… от ${receipt.submittedAt}.`}
+        {receipt && ` Квитанция ${receipt.id.slice(0, 8)}... от ${receipt.submittedAt}.`}
       </Alert>
       <TestMetrics
         downloadMbps={result.input.downloadMbps}

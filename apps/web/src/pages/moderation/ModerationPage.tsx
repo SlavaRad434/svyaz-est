@@ -69,7 +69,7 @@ export function ModerationPage() {
         <Group gap="xs">
           <Loader size="sm" />
           <Text size="sm" c="dimmed">
-            Загружаются записи…
+            Загружаются записи...
           </Text>
         </Group>
       )}
@@ -195,7 +195,7 @@ export function ModerationPage() {
                   <Text key={entry.id} size="sm">
                     {new Date(entry.createdAt).toLocaleString('ru-RU')} —{' '}
                     {entry.action === 'hide' ? 'скрыта' : 'восстановлена'} запись{' '}
-                    <b>{entry.observationId.slice(0, 8)}…</b>, причина:{' '}
+                    <b>{entry.observationId.slice(0, 8)}...</b>, причина:{' '}
                     <b>{entry.reasonLabel}</b>
                   </Text>
                 ))}

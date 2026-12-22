@@ -112,7 +112,7 @@ export function MapCanvas(props: MapCanvasProps) {
       {!ready && (
         <div className="map-overlay map-overlay--banner">
           <Text c="dimmed" size="sm">
-            Загружается карта…
+            Загружается карта...
           </Text>
           <Loader size="sm" mt={4} />
         </div>

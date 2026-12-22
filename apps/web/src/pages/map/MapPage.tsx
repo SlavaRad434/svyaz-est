@@ -115,7 +115,7 @@ export function MapPage() {
               <Group gap="xs">
                 <Loader size="sm" />
                 <Text size="sm" c="dimmed">
-                  Загружаются наблюдения…
+                  Загружаются наблюдения...
                 </Text>
               </Group>
             )}

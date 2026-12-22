@@ -87,7 +87,7 @@ export function MyObservationsPage() {
         <Group gap="xs">
           <Loader size="sm" />
           <Text size="sm" c="dimmed">
-            Загружаются записи…
+            Загружаются записи...
           </Text>
         </Group>
       ) : (

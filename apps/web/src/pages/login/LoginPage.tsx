@@ -84,7 +84,7 @@ export function LoginPage() {
                 {phase === 'waiting' ? (
                   <Group gap="xs">
                     <Loader size="xs" color="white" />
-                    <span>Переходим к провайдеру…</span>
+                    <span>Переходим к провайдеру...</span>
                   </Group>
                 ) : (
                   'Продолжить через провайдера'
