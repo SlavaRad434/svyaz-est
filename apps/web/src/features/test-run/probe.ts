@@ -3,6 +3,7 @@ import type {
   MeasurementInput,
   TestSession,
 } from '@svyaz-est/contracts';
+import { DEMO_GRID, resolveCell } from '@svyaz-est/domain';
 import { DEMO_METHOD_VERSION } from '@/shared/api/DemoGateway';
 import type { DemoTestRequest, DemoTestResult } from './simulator';
 
@@ -135,6 +136,52 @@ async function measureUpload(
   return Math.max(toMbps(total, elapsed), SPEED_FLOOR_MBPS);
 }
 
+interface Located {
+  cellId: string;
+  gridVersion: string;
+}
+
+function currentPosition(timeoutMs = 12_000): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!('geolocation' in navigator)) {
+      reject(new Error('GEOLOCATION_UNSUPPORTED'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout: timeoutMs,
+      maximumAge: 30_000,
+    });
+  });
+}
+
+function connectionInfo(): {
+  networkType: MeasurementInput['networkType'];
+  transport: MeasurementInput['transport'];
+  provenance: string;
+} {
+  // Network Information API есть только в Chromium: чего нет — оставляем известное из демо-профиля.
+  const connection = (navigator as Navigator & { connection?: { effectiveType?: string; type?: string } })
+    .connection;
+  if (!connection) {
+    return { networkType: '4g', transport: 'cellular', provenance: 'demo-simulated' };
+  }
+  const effective = connection.effectiveType ?? '';
+  const networkType: MeasurementInput['networkType'] =
+    effective === '2g' || effective === '3g' || effective === '4g'
+      ? effective
+      : effective === 'slow-2g'
+        ? '2g'
+        : 'unknown';
+  const transport: MeasurementInput['transport'] =
+    connection.type === 'cellular'
+      ? 'cellular'
+      : connection.type === 'wifi' || connection.type === 'ethernet'
+        ? 'wifi'
+        : 'unknown';
+  return { networkType, transport, provenance: 'navigator-connection' };
+}
+
 export async function runRealTest(
   session: TestSession,
   request: DemoTestRequest,
@@ -142,7 +189,20 @@ export async function runRealTest(
   const { signal, onStage } = request;
   let failedAt: FailureEventInput['stage'] = 'download';
   try {
-    onStage({ phase: 'preparation', label: 'Подготовка теста', progress: 0.05 });
+    onStage({ phase: 'preparation', label: 'Запрос геолокации', progress: 0.02 });
+
+    // Геолокация разрешается на устройстве, наружу уходит только cellId (ADR-005).
+    const located: Located | null = await currentPosition()
+      .then((position) => {
+        const cell = resolveCell(
+          { latitude: position.coords.latitude, longitude: position.coords.longitude },
+          DEMO_GRID,
+        );
+        return cell ?? null;
+      })
+      .catch(() => null);
+
+    const connection = connectionInfo();
 
     const rttMs = Math.round(await measureRtt(signal, onStage));
 
@@ -154,27 +214,35 @@ export async function runRealTest(
 
     onStage({ phase: 'finishing', label: 'Расчёт результата', progress: 1 });
 
+    const metrics = {
+      downloadMbps: Number(downloadMbps.toFixed(1)),
+      uploadMbps: Number(uploadMbps.toFixed(1)),
+      rttMs,
+    };
+
+    if (!located) {
+      return { kind: 'local-only', reason: 'LOCATION_UNAVAILABLE', metrics };
+    }
+
     const input: MeasurementInput = {
       operatorId: 'operator-mts',
-      networkType: '4g',
-      transport: 'cellular',
+      networkType: connection.networkType,
+      transport: connection.transport,
       vpn: 'not-detected',
       environment: 'outdoor',
       metadataProvenance: {
         operatorId: 'demo-simulated',
-        networkType: 'demo-simulated',
-        transport: 'demo-simulated',
+        networkType: connection.provenance,
+        transport: connection.provenance,
         vpn: 'demo-simulated',
         environment: 'demo-simulated',
       },
       attemptId: session.attemptId,
       testSessionId: session.id,
-      gridVersion: request.gridVersion,
-      cellId: request.cellId,
+      gridVersion: located.gridVersion,
+      cellId: located.cellId,
       occurredAt: new Date().toISOString(),
-      downloadMbps: Number(downloadMbps.toFixed(1)),
-      uploadMbps: Number(uploadMbps.toFixed(1)),
-      rttMs,
+      ...metrics,
       source: 'builtin-speed-test',
       inputMethod: 'automatic',
       methodVersion: DEMO_METHOD_VERSION,
