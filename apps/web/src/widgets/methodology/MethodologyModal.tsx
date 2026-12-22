@@ -163,11 +163,6 @@ export function MethodologyModal() {
                 )}
               </List>
             </Card>
-
-            <Text size="xs" c="dimmed">
-              Версия методики: {config.methodologyVersion}. Красный статус не означает
-              доказанное отсутствие сети — только низкую долю прошедших профиль замеров.
-            </Text>
           </Stack>
         </ScrollArea.Autosize>
       </Modal>
