@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Alert,
@@ -13,64 +13,39 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import type { OwnObservation } from '@svyaz-est/contracts';
-import { gateway } from '@/shared/api/gateway';
 import { useRole } from '@/shared/app-state/roles';
 import { appState } from '@/shared/app-state/appState';
+import { useDeleteAccount, useDeleteObservation, useMyObservations } from '@/shared/api/queries';
 
 export function MyObservationsPage() {
   const navigate = useNavigate();
   const { role, guest } = useRole();
   const storeVersion = useSyncExternalStore(appState.subscribe, () => appState.getSnapshot().snapshotVersion);
-  const [rows, setRows] = useState<OwnObservation[] | null>(null);
   const [confirmDeleteObservation, setConfirmDeleteObservation] = useState<string | null>(null);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
-  const reload = useCallback(async () => {
-    try {
-      setRows(await gateway.getMyObservations());
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Неизвестная ошибка');
-    }
-  }, []);
+  const observationsQuery = useMyObservations(role, storeVersion, !guest);
+  const removeObservation = useDeleteObservation();
+  const deleteAccountMutation = useDeleteAccount();
 
-  useEffect(() => {
-    if (guest) {
-      setRows(null);
-      return;
-    }
-    void reload();
-  }, [role, storeVersion, reload]);
+  const rows = observationsQuery.data ?? null;
+  const busy = removeObservation.isPending || deleteAccountMutation.isPending;
 
-  const removeObservation = useCallback(async (id: string) => {
-    setBusy(true);
-    try {
-      await gateway.deleteObservation(id);
-      setNotice('Запись удалена — агрегаты ячеек пересчитаны.');
-      setConfirmDeleteObservation(null);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Неизвестная ошибка');
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const removeConfirmed = useCallback((id: string) => {
+    removeObservation.mutate(id, {
+      onSuccess: () => setConfirmDeleteObservation(null),
+    });
+  }, [removeObservation]);
 
-  const deleteAccount = useCallback(async () => {
-    setBusy(true);
-    try {
-      await gateway.deleteAccount();
-      setConfirmDeleteAccount(false);
-      setNotice('Аккаунт удалён: записи исключены из активной выдачи, сессия завершена.');
-      setTimeout(() => navigate('/'), 1200);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Неизвестная ошибка');
-    } finally {
-      setBusy(false);
-    }
-  }, [navigate]);
+  const deleteAccount = useCallback(() => {
+    deleteAccountMutation.mutate(undefined, {
+      onSuccess: () => {
+        appState.setRole('guest');
+        setConfirmDeleteAccount(false);
+        setTimeout(() => navigate('/'), 1200);
+      },
+    });
+  }, [deleteAccountMutation, navigate]);
 
   if (guest) {
     return (
@@ -102,14 +77,9 @@ export function MyObservationsPage() {
         </Badge>
       </Group>
 
-      {notice && (
-        <Alert color="green" title="Готово" withCloseButton onClose={() => setNotice(null)}>
-          {notice}
-        </Alert>
-      )}
-      {error && (
-        <Alert color="red" title="Ошибка" withCloseButton onClose={() => setError(null)}>
-          {error}
+      {observationsQuery.isError && (
+        <Alert color="red" title="Ошибка загрузки">
+          {observationsQuery.error instanceof Error ? observationsQuery.error.message : 'Неизвестная ошибка'}
         </Alert>
       )}
 
@@ -230,7 +200,7 @@ export function MyObservationsPage() {
           <Button
             color="red"
             loading={busy}
-            onClick={() => confirmDeleteObservation && void removeObservation(confirmDeleteObservation)}
+            onClick={() => confirmDeleteObservation && removeConfirmed(confirmDeleteObservation)}
           >
             Удалить
           </Button>
@@ -252,7 +222,7 @@ export function MyObservationsPage() {
           <Button variant="light" onClick={() => setConfirmDeleteAccount(false)}>
             Отмена
           </Button>
-          <Button color="red" loading={busy} onClick={() => void deleteAccount()}>
+          <Button color="red" loading={busy} onClick={deleteAccount}>
             Подтвердить удаление
           </Button>
         </Group>

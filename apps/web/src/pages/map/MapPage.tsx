@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Drawer, Group, Loader, Text } from '@mantine/core';
-import type { Bbox, CatalogResponse, CellMapFeature, CellSummary } from '@svyaz-est/contracts';
+import type { Bbox } from '@svyaz-est/contracts';
 import { DEMO_GRID } from '@svyaz-est/domain';
-import { gateway } from '@/shared/api/gateway';
-import { appState } from '@/shared/app-state/appState';
+import { useCatalog, useMapCells, useCellSummary } from '@/shared/api/queries';
+import { notify } from '@/shared/api/notify';
 import { filtersToQuery, parseQuery, type PeriodDays } from '@/shared/filters/filters';
 import { FiltersPanel } from '@/widgets/map/FiltersPanel';
 import { Legend } from '@/widgets/map/Legend';
@@ -12,7 +12,6 @@ import { LegendControl } from '@/widgets/map/LegendControl';
 import { ZoneCard } from '@/widgets/map/ZoneCard';
 import { ZoneCardContent } from '@/widgets/map/ZoneCardContent';
 import { MapCanvas } from '@/widgets/map/MapCanvas';
-import { useSyncExternalStore } from 'react';
 
 const PILOT_CENTER: [number, number] = [53.2115, 56.8519];
 
@@ -21,81 +20,34 @@ export function MapPage() {
   const parsed = useMemo(() => parseQuery(searchParams), [searchParams]);
   const { filters, periodDays, selectedCellId } = parsed;
 
-  const storeVersion = useSyncExternalStore(appState.subscribe, () => appState.getSnapshot().snapshotVersion);
+  const catalogQuery = useCatalog();
+  const catalog = catalogQuery.data ?? null;
 
-  const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
-  const [features, setFeatures] = useState<CellMapFeature[] | null>(null);
-  const [dataError, setDataError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<CellSummary | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-    const [viewport, setViewport] = useState<Bbox | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    gateway
-      .getCatalog()
-      .then((value) => {
-        if (!cancelled) {
-          setCatalog(value);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setDataError('Не удалось загрузить справочник');
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const [viewport, setViewport] = useState<Bbox | null>(null);
 
   const filtersKey = JSON.stringify(filters);
   const viewportKey = viewport ? viewport.map((value) => value.toFixed(6)).join(',') : '';
 
-  useEffect(() => {
-    let cancelled = false;
-    setDataError(null);
-    gateway
-      .getMapCells(filters, viewport ?? undefined)
-      .then((response) => {
-        if (!cancelled) {
-          setFeatures(response.features);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setFeatures([]);
-          setDataError('Не удалось загрузить наблюдения');
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [filtersKey, viewportKey, storeVersion]);
+  const cellsQuery = useMapCells(filters, filtersKey, viewport, viewportKey);
+  const features = cellsQuery.data?.features ?? null;
+
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const summaryQuery = useCellSummary(selectedCellId, filters, filtersKey, viewport, viewportKey);
+  const summary = summaryQuery.data ?? null;
+  const dataError = cellsQuery.isError;
 
   useEffect(() => {
-    if (!selectedCellId) {
-      setSummary(null);
-      return;
+    if (cellsQuery.isError) {
+      notify.error('Не удалось загрузить наблюдения', cellsQuery.error);
     }
-    let cancelled = false;
-    gateway
-      .getCellSummary(selectedCellId, filters, viewport ?? undefined)
-      .then((value) => {
-        if (!cancelled) {
-          setSummary(value);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setSummary(null);
-          setDataError('Не удалось загрузить карточку зоны');
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedCellId, filtersKey, viewportKey, storeVersion]);
+  }, [cellsQuery.isError, cellsQuery.error]);
+
+  useEffect(() => {
+    if (summaryQuery.isError) {
+      notify.error('Не удалось загрузить карточку зоны', summaryQuery.error);
+    }
+  }, [summaryQuery.isError, summaryQuery.error]);
 
   const applyFilters = useCallback(
     (patch: Partial<typeof filters>, period: PeriodDays = periodDays) => {

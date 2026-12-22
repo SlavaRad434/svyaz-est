@@ -15,6 +15,7 @@ import {
 } from '@mantine/core';
 import type { ObservationReceipt } from '@svyaz-est/contracts';
 import { gateway } from '@/shared/api/gateway';
+import { notify } from '@/shared/api/notify';
 import { api } from '@/shared/api/api';
 import { useRole } from '@/shared/app-state/roles';
 import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '@/shared/api/DemoGateway';
@@ -138,13 +139,9 @@ export function TestModal() {
       });
       setPhase({ name: 'done', result, receipt, submitError: null, pending: pendingQueue.list().length });
     } catch (error) {
-      setPhase({
-        name: 'done',
-        result: { kind: 'cancelled' },
-        receipt: null,
-        submitError: error instanceof Error ? error.message : 'Неизвестная ошибка',
-        pending: pendingQueue.list().length,
-      });
+      // Ошибка сессии — не состояние результата замера, а сбой запроса: в нотифайер и на старт.
+      notify.error('Не удалось создать тестовую сессию', error);
+      setPhase({ name: 'idle' });
     } finally {
       abortRef.current = null;
     }

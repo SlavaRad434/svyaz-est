@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Alert,
@@ -14,74 +14,31 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import type {
-  AdminObservation,
-  CatalogResponse,
-  ModerationActionEntry,
-} from '@svyaz-est/contracts';
-import { gateway } from '@/shared/api/gateway';
 import { useRole } from '@/shared/app-state/roles';
-import { appState } from '@/shared/app-state/appState';
-
-type PagePhase =
-  | { name: 'loading' }
-  | { name: 'forbidden' }
-  | { name: 'ready'; rows: AdminObservation[]; journal: ModerationActionEntry[] }
-  | { name: 'error'; message: string };
+import { useAdminObservations, useCatalog, useModerateObservation, useModerationJournal } from '@/shared/api/queries';
 
 export function ModerationPage() {
   const { role, guest } = useRole();
-  const storeVersion = useSyncExternalStore(appState.subscribe, () => appState.getSnapshot().snapshotVersion);
-  const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
-  const [phase, setPhase] = useState<PagePhase>({ name: 'loading' });
   const [reasonCode, setReasonCode] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const enabled = role === 'admin';
 
-  useEffect(() => {
-    gateway.getCatalog().then(setCatalog).catch(() => setCatalog(null));
-  }, []);
+  const catalogQuery = useCatalog();
+  const catalog = catalogQuery.data ?? null;
+  const rowsQuery = useAdminObservations(enabled);
+  const journalQuery = useModerationJournal(enabled);
+  const moderate = useModerateObservation(reasonCode ?? '');
 
-  const reload = useCallback(async () => {
-    if (role !== 'admin') {
-      setPhase({ name: 'forbidden' });
-      return;
-    }
-    try {
-      const [rows, journal] = await Promise.all([
-        gateway.getAdminObservations(),
-        gateway.getModerationJournal(),
-      ]);
-      setPhase({ name: 'ready', rows, journal });
-    } catch (error) {
-      setPhase({
-        name: 'error',
-        message: error instanceof Error ? error.message : 'Неизвестная ошибка',
-      });
-    }
-  }, [role]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload, storeVersion]);
-
-  const moderate = useCallback(
-    async (observationId: string, action: 'hide' | 'restore') => {
+  const runModerate = useCallback(
+    (observationId: string, action: 'hide' | 'restore') => {
       if (!reasonCode) {
         setActionError('Выберите причину решения — свободный текст исключён.');
         return;
       }
       setActionError(null);
-      setBusyId(observationId);
-      try {
-        await gateway.moderateObservation(observationId, action, reasonCode);
-      } catch (error) {
-        setActionError(error instanceof Error ? error.message : 'Неизвестная ошибка');
-      } finally {
-        setBusyId(null);
-      }
+      moderate.mutate({ observationId, action });
     },
-    [reasonCode],
+    [reasonCode, moderate],
   );
 
   if (role !== 'admin') {
@@ -108,7 +65,7 @@ export function ModerationPage() {
         </Badge>
       </Group>
 
-      {phase.name === 'loading' && (
+      {rowsQuery.isPending && (
         <Group gap="xs">
           <Loader size="sm" />
           <Text size="sm" c="dimmed">
@@ -117,13 +74,13 @@ export function ModerationPage() {
         </Group>
       )}
 
-      {phase.name === 'error' && (
+      {rowsQuery.isError && (
         <Alert color="red" title="Ошибка загрузки">
-          {phase.message}
+          {rowsQuery.error instanceof Error ? rowsQuery.error.message : 'Неизвестная ошибка'}
         </Alert>
       )}
 
-      {phase.name === 'ready' && (
+      {rowsQuery.data && (
         <>
           <Card withBorder radius="md" padding="sm">
             <Box maw={420}>
@@ -161,7 +118,7 @@ export function ModerationPage() {
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {phase.rows.map((row) => (
+                {rowsQuery.data.map((row) => (
                   <Table.Tr key={row.id} opacity={row.status === 'hidden' ? 0.55 : 1}>
                     <Table.Td>
                       <Text size="sm">{row.cellId}</Text>
@@ -195,8 +152,8 @@ export function ModerationPage() {
                             size="compact-xs"
                             variant="light"
                             color="red"
-                            disabled={!reasonCode || busyId === row.id}
-                            onClick={() => void moderate(row.id, 'hide')}
+                            disabled={!reasonCode || moderate.isPending}
+                            onClick={() => runModerate(row.id, 'hide')}
                           >
                             Скрыть
                           </Button>
@@ -205,8 +162,8 @@ export function ModerationPage() {
                             size="compact-xs"
                             variant="light"
                             color="green"
-                            disabled={!reasonCode || busyId === row.id}
-                            onClick={() => void moderate(row.id, 'restore')}
+                            disabled={!reasonCode || moderate.isPending}
+                            onClick={() => runModerate(row.id, 'restore')}
                           >
                             Восстановить
                           </Button>
@@ -217,7 +174,7 @@ export function ModerationPage() {
                 ))}
               </Table.Tbody>
             </Table>
-            {phase.rows.length === 0 && (
+            {rowsQuery.data.length === 0 && (
               <Text size="sm" c="dimmed" mt="xs">
                 Записей нет.
               </Text>
@@ -228,13 +185,13 @@ export function ModerationPage() {
             <Text fw={600} mb="xs">
               Журнал решений
             </Text>
-            {phase.journal.length === 0 ? (
+            {(journalQuery.data ?? []).length === 0 ? (
               <Text size="sm" c="dimmed">
                 Решений пока не было.
               </Text>
             ) : (
               <Stack gap={4}>
-                {phase.journal.map((entry) => (
+                {(journalQuery.data ?? []).map((entry) => (
                   <Text key={entry.id} size="sm">
                     {new Date(entry.createdAt).toLocaleString('ru-RU')} —{' '}
                     {entry.action === 'hide' ? 'скрыта' : 'восстановлена'} запись{' '}
