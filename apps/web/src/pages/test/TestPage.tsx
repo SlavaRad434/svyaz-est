@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Group, Loader, Progress, Select, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import type { ObservationReceipt } from '@svyaz-est/contracts';
 import { gateway } from '@/shared/api/gateway';
+import { api } from '@/shared/api/api';
+import { runRealTest } from '@/features/test-run/probe';
 import { useRole } from '@/shared/app-state/roles';
 import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '@/shared/api/DemoGateway';
 import {
@@ -58,13 +60,17 @@ export function TestPage() {
       const controller = new AbortController();
       abortRef.current = controller;
       setPhase({ name: 'running', stage: { phase: 'preparation', label: 'Подготовка', progress: 0 } });
-      const result = await runDemoTest(session, {
+      const request = {
         outcome: preset,
         cellId: 'demo-izh-v1:0:0',
         gridVersion: 'demo-izh-v1',
         signal: controller.signal,
-        onStage: (stage) => setPhase({ name: 'running', stage }),
-      });
+        onStage: (stage: DemoTestStage) => setPhase({ name: 'running', stage }),
+      };
+      const result =
+        api.mode === 'http'
+          ? await runRealTest(session, request)
+          : await runDemoTest(session, request);
       if (result.kind === 'cancelled') {
         setPhase({ name: 'done', result, receipt: null, submitError: null, pending: pendingQueue.list().length });
         return;
@@ -132,9 +138,11 @@ export function TestPage() {
     <Stack mih="100%" p="md" gap="md">
       <Group justify="space-between">
         <Title order={3}>Тест связи</Title>
-        <Badge variant="light" color="orange">
-          Демо
-        </Badge>
+        {api.mode === 'demo' && (
+          <Badge variant="light" color="orange">
+            Демо
+          </Badge>
+        )}
       </Group>
 
       <Card withBorder radius="md" shadow="sm">
@@ -155,13 +163,21 @@ export function TestPage() {
 
           {phase.name === 'idle' && (
             <>
-              <Select
-                label="Демо-исход теста"
-                data={OUTCOME_PRESETS}
-                value={preset}
-                onChange={(value) => value && setPreset(value as DemoTestOutcomePreset)}
-                allowDeselect={false}
-              />
+              {api.mode === 'demo' && (
+                <Select
+                  label="Демо-исход теста"
+                  data={OUTCOME_PRESETS}
+                  value={preset}
+                  onChange={(value) => value && setPreset(value as DemoTestOutcomePreset)}
+                  allowDeselect={false}
+                />
+              )}
+              {api.mode === 'http' && (
+                <Text size="xs" c="dimmed">
+                  Реальный замер по каналу Cloudflare: пинг, загрузка и отдача считаются по
+                  переданным байтам; лимит трафика берётся из тестовой сессии.
+                </Text>
+              )}
               <Button onClick={() => void start()} className="tap-target">Запустить тест</Button>
             </>
           )}
