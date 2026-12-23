@@ -42,7 +42,22 @@ export class AdminController {
         ORDER BY o.occurred_at DESC
         LIMIT 100`,
     );
-    res.json({ observations: result.rows });
+    res.json({
+      observations: result.rows.map((row) => ({
+        id: row.id,
+        cellId: row.cell_id,
+        gridVersion: row.grid_version,
+        kind: row.kind,
+        status: row.status,
+        occurredAt: (row.occurred_at as Date).toISOString(),
+        authorKind: row.author === null ? 'guest' : 'member',
+        ispName: row.isp_name ?? null,
+        downloadMbps: row.download_mbps,
+        uploadMbps: row.upload_mbps,
+        rttMs: row.rtt_ms,
+        errorCode: row.error_code,
+      })),
+    });
   }
 
     @Post('observations/:id/hide')

@@ -60,9 +60,6 @@ export function ModerationPage() {
     <Stack p="md" gap="md">
       <Group justify="space-between">
         <Title order={3}>Модерация записей</Title>
-        <Badge variant="light" color="orange">
-          Демо
-        </Badge>
       </Group>
 
       {rowsQuery.isPending && (
