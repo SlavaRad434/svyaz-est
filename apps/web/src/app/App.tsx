@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
-import { Button, Group, Title } from '@mantine/core';
+import { Box, Button, Group, Title } from '@mantine/core';
 import { LoginPage } from '@/pages/login/LoginPage';
 import { MapPage } from '@/pages/map/MapPage';
 import { ModerationPage } from '@/pages/moderation/ModerationPage';
@@ -43,7 +43,8 @@ export function App() {
               size="compact-md"
               className="tap-target"
             >
-              Модерация
+              <Box visibleFrom="sm">Модерация</Box>
+              <Box hiddenFrom="sm">Мод.</Box>
             </Button>
           )}
           <AccountButton />

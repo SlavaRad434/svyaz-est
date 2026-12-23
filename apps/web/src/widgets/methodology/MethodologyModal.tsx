@@ -1,11 +1,11 @@
 import { ReactNode, useCallback, useState } from 'react';
 import {
+  Box,
   Button,
   Card,
   Group,
   List,
   Modal,
-  ScrollArea,
   Stack,
   Table,
   Text,
@@ -60,7 +60,8 @@ export function MethodologyModal() {
   return (
     <>
       <Button variant="light" size="compact-md" className="tap-target" onClick={open}>
-        Как рассчитывается связь
+        <Box visibleFrom="sm">Как рассчитывается связь</Box>
+        <Box hiddenFrom="sm">Методика</Box>
       </Button>
       <Modal
         opened={opened}
@@ -69,7 +70,7 @@ export function MethodologyModal() {
         size="lg"
         centered
       >
-        <ScrollArea.Autosize mah="70vh" type="scroll">
+        <div style={{ maxHeight: '70vh', overflowY: 'auto', overflowX: 'hidden' }}>
           <Stack gap="md">
             <Text size="sm" c="dimmed">
               Оценка каждой ячейки карты считается на сервере из анонимных замеров
@@ -164,7 +165,7 @@ export function MethodologyModal() {
               </List>
             </Card>
           </Stack>
-        </ScrollArea.Autosize>
+        </div>
       </Modal>
     </>
   );

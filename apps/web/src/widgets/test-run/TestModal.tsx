@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Alert,
   Badge,
+  Box,
   Button,
   Card,
   Group,
@@ -165,7 +166,8 @@ export function TestModal() {
   return (
     <>
       <Button size="compact-md" className="tap-target" onClick={() => setOpened(true)}>
-        Запустить тест
+        <Box visibleFrom="sm">Запустить тест</Box>
+        <Box hiddenFrom="sm">Тест</Box>
       </Button>
       <Modal
         opened={opened}

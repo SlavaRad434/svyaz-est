@@ -32,6 +32,36 @@ body,
     margin-left: 0;
     justify-content: flex-end;
   }
+
+  /* Компактные кнопки шапки: текст короче (в компонентах) и меньше размеры */
+  .app-header .mantine-Button-root {
+    height: 30px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .app-header .mantine-Title-root {
+    font-size: 14px;
+  }
+}
+
+/* Модалки не шире экрана (размер lg = 740px не влезает на мобильных) */
+@media (max-width: 48em) {
+  .mantine-Modal-content {
+    max-width: calc(100vw - 16px);
+  }
+
+  /* Иллюстрации и таблицы сжимаются в ширину контейнера, без горизонтального скролла */
+  .mantine-Modal-content svg {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .mantine-Modal-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
 
 /* Контент внутри корневого flex-столбца: прокрутка держит шапку на месте. */
