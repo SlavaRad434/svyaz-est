@@ -49,28 +49,27 @@ VPS): пинг по минимуму из 7 запросов, загрузка �
 В проекте выделены три паттерна GoF: Singleton, Factory Method и Strategy.
 Каждый показан на реальном фрагменте кода с пояснением, что даёт его применение.
 
-### 2.1. Singleton — единственный экземпляр шлюза и пула БД
+### 2.1. Singleton — единственные axios-клиент и пул соединений
 
 ```ts
-// apps/web/src/shared/api/api.ts — единственный axios-инстанс (baseURL, куки сессий)
-export const api = { instance: axios.create({ baseURL, withCredentials: true }), ... };
-
-// apps/web/src/shared/api/gateway.ts — единственный шлюз данных приложения
-export const gateway: DataGateway = new HttpGateway();
+// apps/web/src/shared/api/api.ts — единственный axios-инстанс
+export const api = {
+  url: import.meta.env.VITE_API_URL ?? 'http://localhost:3001',
+  instance: axios.create({ baseURL, withCredentials: true }),
+  async get<T>(path: string, signal?: AbortSignal): Promise<T> { ... },
+  async post<T>(path: string, body?: unknown): Promise<T> { ... },
+};
 
 // apps/api/src/db.ts — единственный пул соединений к PostgreSQL на процесс сервера
 export const pool = new Pool({ connectionString: config.databaseUrl });
 ```
 
-Три синглтона: axios-клиент, шлюз данных и пул соединений. Каждый создаётся
-один раз на время жизни приложения и импортируется во все места использования.
-Что даёт: конфигурация HTTP (адрес, cookie-сессии) и лимит соединений
-с PostgreSQL контролируются в одной точке, а все модули видят один и тот же
-шлюз — нет рассинхрона «замер ушёл в один экземпляр, карта читает другой».
-Роль паттерна: не «глобальная переменная», а гарантия одного владельца ресурса.
-Конфигурационные константы (`DEFAULT_METHODOLOGY`, `DEMO_GRID` в
-`packages/domain`) — тоже единственные источники истины, но иммутабельные
-и без состояния, поэтому как паттерн не считаются.
+Оба создаются один раз на время жизни приложения и импортируются во все места
+использования. Что даёт: конфигурация транспорта (адрес сервера, cookie-сессии)
+живёт в одной точке — ни один запрос не может «забыть» `withCredentials` и
+потерять сессию; лимит соединений с PostgreSQL контролируется сервером в одной
+точке, а не размножается по контроллерам. Роль паттерна: не «глобальная
+переменная», а гарантия одного владельца ресурса.
 
 ### 2.2. Factory Method — сборка карты за интерфейсом
 
@@ -98,33 +97,35 @@ function createLeafletMap(container: HTMLElement, props: MapCanvasProps): MapHan
 Смена Яндекс Карт → Leaflet + OSM в ЛР 2 прошла именно благодаря такой
 изоляции: переписана одна фабрика, остальные файлы не тронуты.
 
-### 2.3. Strategy — взаимозаменяемые реализации шлюза и хранилища очереди
+### 2.3. Strategy — взаимозаменяемые реализации хранилища очереди
 
 ```ts
-// packages/contracts/src/gateway.ts — интерфейс стратегии
-export interface DataGateway {
-  getMapCells(filters: CellFilters, bbox?: Bbox): Promise<MapCellsResponse>;
-  submitObservation(input, token, idempotencyKey): Promise<ObservationReceipt>;
-  /* ... */
-}
-
-// apps/web/src/features/test-run/queue.ts — вторая пара стратегий
+// apps/web/src/features/test-run/queue.ts
 export interface QueueStorageAdapter {
   read(): string | null;
   write(value: string): void;
 }
+
 export class LocalStorageAdapter implements QueueStorageAdapter { /* ... */ }
 export class InMemoryAdapter implements QueueStorageAdapter { /* ... */ }
+
+export class PendingQueue {
+  constructor(private readonly storage: QueueStorageAdapter = new LocalStorageAdapter()) {}
+}
 ```
 
-Весь UI работает с интерфейсом `DataGateway`, не зная, за ним демо-адаптер
-на демонстрационных данных или HTTP-клиент к серверу; выбор стратегии —
-одна строка в `gateway.ts` по переменной окружения. Что даёт: интерфейс
-разрабатывался до готовности сервера, а подключение клиента к API (коммит
-`4dc6a59`) не изменило ни одного экрана — только добавился класс `HttpGateway`
-(ADR-001 в действии). Та же схема в очереди: `LocalStorageAdapter` для
-приложения, `InMemoryAdapter` для тестов; в MVP — IndexedDB с тем же
-интерфейсом, без правок логики очереди.
+`PendingQueue` (сценарий US-12 «разрыв сети») работает только с интерфейсом
+адаптера: куда физически класть недоставленные замеры — решение стратегии,
+а не логики очереди. Что даёт: `LocalStorageAdapter` переживает перезагрузку
+страницы (боевой режим), `InMemoryAdapter` изолирует тесты от браузерного
+хранилища — пять тестов очереди гоняются без DOM; в публичном MVP хранилище
+заменяется на IndexedDB тем же интерфейсом, без правок логики доставки.
+Исторически тот же паттерн применялся к шлюзу данных (`DemoGateway` против
+`HttpGateway` за интерфейсом `DataGateway` из `packages/contracts`) — он
+позволил разрабатывать экраны до готовности сервера; после подключения
+`apps/api` демо-реализация выведена из продакшена в тестовый набор
+(`test-support/InMemoryGateway`), и контракт `DataGateway` остался границей
+между UI и сервером.
 
 ## 3. UML-диаграммы последовательности
 
