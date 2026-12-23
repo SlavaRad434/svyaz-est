@@ -1,5 +1,5 @@
 import { Loader, Stack, Text } from '@mantine/core';
-import type { DemoTestStage } from '@/features/test-run/simulator';
+import type { DemoTestStage } from '@/features/test-run/types';
 import { UserIcon } from '@/widgets/header/UserIcon';
 
 const RADIUS = 64;

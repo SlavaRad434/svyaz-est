@@ -1,36 +1,21 @@
 import { useCallback, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, Checkbox, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { Link } from 'react-router-dom';
+import { Alert, Button, Card, Group, Loader, Stack, Text, Title } from '@mantine/core';
 import { useRole } from '@/shared/app-state/roles';
 import { appState } from '@/shared/app-state/appState';
 import { api } from '@/shared/api/api';
 
 export function LoginPage() {
-  const navigate = useNavigate();
   const { role, admin } = useRole();
   const [phase, setPhase] = useState<'idle' | 'waiting'>('idle');
-  const [simulateError, setSimulateError] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const login = useCallback(async () => {
     setPhase('waiting');
     setError(null);
 
-    if (api.mode === 'http') {
-      window.location.assign(`${api.url}/auth/yandex`);
-      return;
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    if (simulateError) {
-      setPhase('idle');
-      setError('Провайдер входа недоступен. Повторите попытку — анкета не потребуется.');
-      return;
-    }
-    appState.setRole('member');
-    setPhase('idle');
-    navigate('/');
-  }, [navigate, simulateError]);
+    window.location.assign(`${api.url}/auth/yandex`);
+  }, []);
 
   const logout = useCallback(() => {
 
@@ -90,14 +75,6 @@ export function LoginPage() {
                   'Продолжить через провайдера'
                 )}
               </Button>
-              {api.mode === 'demo' && (
-                <Checkbox
-                  size="xs"
-                  label="Имитировать ошибку провайдера (демонстрация состояния ошибки)"
-                  checked={simulateError}
-                  onChange={(event) => setSimulateError(event.currentTarget.checked)}
-                />
-              )}
               {error && (
                 <Alert color="red" title="Не удалось войти">
                   {error}

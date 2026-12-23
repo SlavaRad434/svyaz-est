@@ -14,7 +14,6 @@ import {
 import { useRole } from '@/shared/app-state/roles';
 import { appState } from '@/shared/app-state/appState';
 import { gateway } from '@/shared/api/gateway';
-import { api } from '@/shared/api/api';
 import { YandexIcon } from './YandexIcon';
 import { UserIcon } from './UserIcon';
 
@@ -38,19 +37,6 @@ export function AccountButton() {
   }, [navigate]);
 
   if (guest) {
-    if (api.mode === 'http') {
-      return (
-        <Button
-          size="compact-md"
-          variant="default"
-          className="tap-target"
-          rightSection={<YandexIcon />}
-          onClick={() => window.location.assign(`${api.url}/auth/yandex`)}
-        >
-          Вход
-        </Button>
-      );
-    }
     return (
       <Button
         component={Link}

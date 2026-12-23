@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { MeasurementInput, UUID } from '@svyaz-est/contracts';
-import { DemoGateway } from '@/shared/api/DemoGateway';
+import { InMemoryGateway } from '../test-support/InMemoryGateway';
 import type { EvaluationObservation } from '@svyaz-est/domain';
-import { DEMO_MEMBER_ID } from './DemoStore';
+import { DEMO_MEMBER_ID } from '../test-support/InMemoryStore';
 import { InMemoryAdapter, PendingQueue } from '@/features/test-run/queue';
 
 const NOW = '2026-11-15T12:00:00.000Z';
@@ -44,9 +44,9 @@ function buildMeasurement(attemptId: UUID, testSessionId: UUID, cellId: string):
   };
 }
 
-describe('DemoGateway — интеграция', () => {
+describe('InMemoryGateway — интеграция', () => {
   it('повтор отправки с тем же ключом не создаёт дубль (NFR-07)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
     const attemptId = crypto.randomUUID();
     const session = await gateway.createTestSession(
       { attemptId, trafficLimitBytes: 1024 },
@@ -64,7 +64,7 @@ describe('DemoGateway — интеграция', () => {
   });
 
   it('авторство гостя зафиксировано при создании сессии и не меняется после входа (US-05)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
 
     const attemptId = crypto.randomUUID();
     const session = await gateway.createTestSession(
@@ -84,7 +84,7 @@ describe('DemoGateway — интеграция', () => {
   });
 
   it('скрытие записи модератором уменьшает выборку ячейки (US-08, NFR-08)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
     const cellId = 'demo-izh-v1:15:15';
     for (let i = 0; i < 2; i += 1) {
       const attemptId = crypto.randomUUID();
@@ -121,7 +121,7 @@ describe('DemoGateway — интеграция', () => {
   });
 
   it('очередь: разрыв сети сохраняет запись, повторная доставка не создаёт дубль (US-12)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
     const queue = new PendingQueue(new InMemoryAdapter());
     const attemptId = crypto.randomUUID();
     const session = await gateway.createTestSession(
@@ -154,7 +154,7 @@ describe('DemoGateway — интеграция', () => {
   });
 
   it('модерация недоступна без роли администратора (NFR-04)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
     gateway.store.setRole('guest');
     const row = (await gateway.getAdminObservations())[0]!;
     await expect(gateway.moderateObservation(row.id, 'hide', 'DATA_ERROR')).rejects.toThrow(
@@ -169,7 +169,7 @@ describe('DemoGateway — интеграция', () => {
   });
 
   it('модерация: скрытие с причиной попадает в журнал, восстановление возвращает запись (US-09)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
     gateway.store.setRole('admin');
     const attemptId = crypto.randomUUID();
     const session = await gateway.createTestSession(
@@ -209,7 +209,7 @@ describe('DemoGateway — интеграция', () => {
   });
 
   it('админ-список отдаёт записи без авторов и с агрегированными показателями (US-09)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
     const rows = await gateway.getAdminObservations();
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
@@ -222,7 +222,7 @@ describe('DemoGateway — интеграция', () => {
   });
 
   it('участник видит только свои записи и удаляет свой вклад (US-10)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
     gateway.store.setRole('member');
 
     const attemptId = crypto.randomUUID();
@@ -249,7 +249,7 @@ describe('DemoGateway — интеграция', () => {
   });
 
   it('удаление аккаунта убирает все записи и завершает сессию (US-10)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
     gateway.store.setRole('member');
     for (let i = 0; i < 2; i += 1) {
       const attemptId = crypto.randomUUID();
@@ -272,7 +272,7 @@ describe('DemoGateway — интеграция', () => {
   });
 
   it('гость не имеет доступа к операциям аккаунта (US-05/10)', async () => {
-    const gateway = new DemoGateway(new Date(NOW));
+    const gateway = new InMemoryGateway(new Date(NOW));
     gateway.store.setRole('guest');
     expect(await gateway.getMyObservations()).toHaveLength(0);
     await expect(gateway.deleteObservation(crypto.randomUUID())).rejects.toThrow('DEMO_FORBIDDEN');

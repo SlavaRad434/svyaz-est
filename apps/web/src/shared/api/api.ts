@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 export const api = {
-  mode: (import.meta.env.VITE_API_MODE ?? 'demo') === 'http' ? ('http' as const) : ('demo' as const),
+  mode: 'http' as const,
   url: (import.meta.env.VITE_API_URL ?? 'http://localhost:3001') as string,
 
   instance: axios.create({

@@ -34,12 +34,13 @@ import {
   type UUID,
 } from '@svyaz-est/contracts';
 import { buildDemoCatalog, moderationReasonLabel } from '@svyaz-est/domain';
+import { InMemoryStore } from './InMemoryStore';
 import { buildDemoObservations } from '@svyaz-est/domain';
-import { DemoStore } from './DemoStore';
 
-export const DEMO_TRAFFIC_LIMIT_BYTES = 10 * 1024 * 1024;
-export const DEMO_DURATION_LIMIT_MS = 30_000;
-export const DEMO_METHOD_VERSION = '1';
+
+export const TRAFFIC_LIMIT_BYTES = 10 * 1024 * 1024;
+export const DURATION_LIMIT_MS = 30_000;
+export const METHOD_VERSION = '1';
 
 const TARGET_COLUMNS = 10;
 
@@ -47,16 +48,16 @@ const EDGE_STEP_METERS = 10;
 
 const MIN_EDGE_METERS = 100;
 
-interface DemoTestSession {
+interface InMemoryTestSession {
   session: TestSession;
   authorId: string | null;
   token: string;
 }
 
-export class DemoGateway implements DataGateway {
-  readonly store: DemoStore;
-  private readonly sessions = new Map<UUID, DemoTestSession>();
-  private readonly sessionByKey = new Map<string, DemoTestSession>();
+export class InMemoryGateway implements DataGateway {
+  readonly store: InMemoryStore;
+  private readonly sessions = new Map<UUID, InMemoryTestSession>();
+  private readonly sessionByKey = new Map<string, InMemoryTestSession>();
   private readonly receipts = new Map<string, ObservationReceipt>();
     failNextSubmit = false;
     private groupCache: {
@@ -69,7 +70,7 @@ export class DemoGateway implements DataGateway {
 
   constructor(now: Date = new Date()) {
     this.nowAt = now.toISOString();
-    this.store = new DemoStore();
+    this.store = new InMemoryStore();
     this.store.addAll(buildDemoObservations(now));
   }
 
@@ -231,12 +232,12 @@ export class DemoGateway implements DataGateway {
       id: crypto.randomUUID(),
       attemptId: input.attemptId,
       authorKind: this.store.currentAuthorId === null ? 'guest' : 'member',
-      methodVersion: DEMO_METHOD_VERSION,
+      methodVersion: METHOD_VERSION,
       serverId: 'demo-server-1',
-      expiresAt: new Date(now + DEMO_DURATION_LIMIT_MS).toISOString(),
+      expiresAt: new Date(now + DURATION_LIMIT_MS).toISOString(),
       acceptUntil: new Date(now + 5 * 60_000).toISOString(),
-      trafficLimitBytes: Math.min(input.trafficLimitBytes, DEMO_TRAFFIC_LIMIT_BYTES),
-      durationLimitMs: DEMO_DURATION_LIMIT_MS,
+      trafficLimitBytes: Math.min(input.trafficLimitBytes, TRAFFIC_LIMIT_BYTES),
+      durationLimitMs: DURATION_LIMIT_MS,
     };
     this.sessions.set(session.id, {
       session,

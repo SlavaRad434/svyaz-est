@@ -4,8 +4,8 @@ import type {
   TestSession,
 } from '@svyaz-est/contracts';
 import { DEMO_GRID, resolveCell } from '@svyaz-est/domain';
-import { DEMO_METHOD_VERSION } from '@/shared/api/DemoGateway';
-import type { DemoTestRequest, DemoTestResult } from './simulator';
+import { METHOD_VERSION } from '@/shared/api/constants';
+import type { DemoTestRequest, DemoTestResult } from './types';
 
 // Замер идёт на probe-ручки своего API: VITE_PROBE_URL либо VITE_API_URL.
 const PROBE_BASE = ((import.meta.env.VITE_PROBE_URL as string | undefined) ?? (import.meta.env.VITE_API_URL as string))
@@ -245,7 +245,7 @@ export async function runRealTest(
       ...metrics,
       source: 'builtin-speed-test',
       inputMethod: 'automatic',
-      methodVersion: DEMO_METHOD_VERSION,
+      methodVersion: METHOD_VERSION,
     };
     return { kind: 'publishable', input };
   } catch (error) {
@@ -273,7 +273,7 @@ export async function runRealTest(
       stage: failedAt,
       errorCode: 'NETWORK_ERROR',
       source: 'builtin-speed-test',
-      methodVersion: DEMO_METHOD_VERSION,
+      methodVersion: METHOD_VERSION,
     };
     return { kind: 'failure', input };
   }

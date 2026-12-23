@@ -8,7 +8,6 @@ import {
   Group,
   Loader,
   Modal,
-  Select,
   SimpleGrid,
   Stack,
   Text,
@@ -16,16 +15,13 @@ import {
 import type { ObservationReceipt } from '@svyaz-est/contracts';
 import { gateway } from '@/shared/api/gateway';
 import { notify } from '@/shared/api/notify';
-import { api } from '@/shared/api/api';
 import { useRole } from '@/shared/app-state/roles';
-import { DEMO_TRAFFIC_LIMIT_BYTES, DEMO_DURATION_LIMIT_MS } from '@/shared/api/DemoGateway';
+import { DURATION_LIMIT_MS, TRAFFIC_LIMIT_BYTES } from '@/shared/api/constants';
 import {
-  runDemoTest,
   type DemoTestContext,
-  type DemoTestOutcomePreset,
   type DemoTestResult,
   type DemoTestStage,
-} from '@/features/test-run/simulator';
+} from '@/features/test-run/types';
 import { runRealTest } from '@/features/test-run/probe';
 import { pendingQueue } from '@/features/test-run/queue';
 import { flushPendingQueue } from '@/features/test-run/delivery';
@@ -71,24 +67,15 @@ type Phase =
       pending: number;
     };
 
-const OUTCOME_PRESETS = [
-  { value: 'success', label: 'Успешный замер' },
-  { value: 'mixed', label: 'Случайный исход' },
-  { value: 'failure', label: 'Сбой сети (событие ошибки)' },
-  { value: 'location-denied', label: 'Геолокация недоступна' },
-  { value: 'unknown-metadata', label: 'Метаданные недоступны' },
-];
-
 export function TestModal() {
   const navigate = useNavigate();
   const [opened, setOpened] = useState(false);
-  const [preset, setPreset] = useState<DemoTestOutcomePreset>('success');
   const [phase, setPhase] = useState<Phase>({ name: 'idle' });
   const abortRef = useRef<AbortController | null>(null);
   const [context, setContext] = useState<DemoTestContext | null>(null);
   const { guest } = useRole();
 
-  const trafficMb = Math.round(DEMO_TRAFFIC_LIMIT_BYTES / (1024 * 1024));
+  const trafficMb = Math.round(TRAFFIC_LIMIT_BYTES / (1024 * 1024));
 
   const start = useCallback(async () => {
     const attemptId = crypto.randomUUID();
@@ -97,7 +84,7 @@ export function TestModal() {
     setPhase({ name: 'creating' });
     try {
       const session = await gateway.createTestSession(
-        { attemptId, trafficLimitBytes: DEMO_TRAFFIC_LIMIT_BYTES },
+        { attemptId, trafficLimitBytes: TRAFFIC_LIMIT_BYTES },
         attemptToken,
         idempotencyKey,
       );
@@ -106,17 +93,13 @@ export function TestModal() {
       setPhase({ name: 'running', stage: { phase: 'preparation', label: 'Подготовка', progress: 0 } });
       setContext(null);
       const request = {
-        outcome: preset,
         cellId: 'demo-izh-v1:0:0',
         gridVersion: 'demo-izh-v1',
         signal: controller.signal,
         onStage: (stage: DemoTestStage) => setPhase({ name: 'running', stage }),
         onContext: (value: DemoTestContext) => setContext(value),
       };
-      const result =
-        api.mode === 'http'
-          ? await runRealTest(session, request)
-          : await runDemoTest(session, request);
+      const result = await runRealTest(session, request);
       if (result.kind === 'cancelled') {
         setPhase({ name: 'done', result, receipt: null, submitError: null, pending: pendingQueue.list().length });
         return;
@@ -139,13 +122,12 @@ export function TestModal() {
       });
       setPhase({ name: 'done', result, receipt, submitError: null, pending: pendingQueue.list().length });
     } catch (error) {
-      // Ошибка сессии — не состояние результата замера, а сбой запроса: в нотифайер и на старт.
       notify.error('Не удалось создать тестовую сессию', error);
       setPhase({ name: 'idle' });
     } finally {
       abortRef.current = null;
     }
-  }, [preset]);
+  }, []);
 
   const cancel = useCallback(() => {
     abortRef.current?.abort();
@@ -188,14 +170,7 @@ export function TestModal() {
       <Modal
         opened={opened}
         onClose={close}
-        title={
-          <Group justify="space-between" w="100%">
-            <Text fw={700} size="lg">Тест связи</Text>
-            {api.mode === 'demo' && (
-              <Badge variant="light" color="orange">Демо</Badge>
-            )}
-          </Group>
-        }
+        title={<Text fw={700} size="lg">Тест связи</Text>}
         size="md"
         centered
         closeOnClickOutside={phase.name !== 'running'}
@@ -205,26 +180,16 @@ export function TestModal() {
         <Stack gap="md">
           <Text size="xs" c="dimmed">
             Лимит трафика: <b>{trafficMb} МБ</b> · Длительность: не более{' '}
-            <b>{Math.round(DEMO_DURATION_LIMIT_MS / 1000)} секунд</b> ·{' '}
+            <b>{Math.round(DURATION_LIMIT_MS / 1000)} секунд</b> ·{' '}
             {guest ? 'без привязки к аккаунту' : 'от имени аккаунта участника'}
           </Text>
 
           {phase.name === 'idle' && (
             <Stack gap="sm">
-              {api.mode === 'demo' ? (
-                <Select
-                  label="Демо-исход теста"
-                  data={OUTCOME_PRESETS}
-                  value={preset}
-                  onChange={(value) => value && setPreset(value as DemoTestOutcomePreset)}
-                  allowDeselect={false}
-                />
-              ) : (
-                <Text size="xs" c="dimmed">
-                  Пинг, загрузка и отдача считаются по переданным байтам до твоего
-                  измерительного узла; лимит трафика берётся из тестовой сессии.
-                </Text>
-              )}
+              <Text size="xs" c="dimmed">
+                Пинг, загрузка и отдача считаются по переданным байтам до твоего
+                измерительного узла; лимит трафика берётся из тестовой сессии.
+              </Text>
               <Button onClick={() => void start()} className="tap-target" size="md">
                 Запустить тест
               </Button>

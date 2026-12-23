@@ -1,116 +1,46 @@
-import { Badge, Box, Button, Popover, SegmentedControl, Stack, Text, UnstyledButton } from '@mantine/core';
-import { useState, useSyncExternalStore } from 'react';
-import { demoGateway, demoStore, api } from '@/shared/api/gateway';
-import { useRole } from '@/shared/app-state/roles';
+import { Badge, Box, Button, Popover, Stack, Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
 import { DemoRoleSwitch } from './DemoRoleSwitch';
-import { QueueBadge } from './QueueBadge';
-import { pendingQueue } from '@/features/test-run/queue';
-import type { DemoRole } from '@/shared/api/DemoStore';
-
-function useQueueLength(): number {
-  return useSyncExternalStore(
-    (listener) => pendingQueue.subscribe(listener),
-    () => pendingQueue.snapshotVersion,
-  );
-}
-
-const ROLE_HINTS: Record<DemoRole, string> = {
-  guest: 'гость (замеры без привязки к аккаунту)',
-  member: 'участник',
-  admin: 'администратор',
-};
 
 export function DemoMenu() {
-  const { role } = useRole();
-  const pending = useQueueLength();
-  const [networkDown, setNetworkDown] = useState(demoGateway.failNextSubmit);
+  const [opened, setOpened] = useState(false);
+
   return (
-    <Popover width={300} position="bottom-start" withArrow shadow="md">
+    <Popover width={300} position="bottom-start" withArrow shadow="md" opened={opened} onChange={setOpened}>
       <Popover.Target>
-        <UnstyledButton title="Демо-настройки">
-          <Badge variant="light" color="orange">
-            Демо
+        <UnstyledButton title="Режим разработки" onClick={() => setOpened((v) => !v)}>
+          <Badge variant="light" color="blue">
+            DEV
           </Badge>
         </UnstyledButton>
       </Popover.Target>
       <Popover.Dropdown>
         <Stack gap="sm">
           <Text size="xs" c="dimmed">
-            {api.mode === 'http'
-              ? 'Подключено к серверу apps/api: данные в PostgreSQL, вход через провайдера.'
-              : 'Прототип на демонстрационных данных: измерения симулируются, сервер и БД отсутствуют.'}
+            Подключено к серверу apps/api: данные в PostgreSQL, вход через провайдера.
+            Переключатель роли использует dev-вход и работает только при
+            ENABLE_DEV_LOGIN=1.
           </Text>
           <Box>
             <Text size="xs" fw={600} mb={4}>
-              Роль
+              Роль (dev-вход)
             </Text>
             <DemoRoleSwitch />
-            <Text size="xs" c="dimmed" mt={4}>
-              {ROLE_HINTS[role]}
-            </Text>
           </Box>
-          {api.mode === 'demo' && (
-          <Box>
-            <Text size="xs" fw={600} mb={4}>
-              Сеть (очередь US-12)
-            </Text>
-            <SegmentedControl
-              size="xs"
-              fullWidth
-              data={[
-                { value: 'up', label: 'Доступна' },
-                { value: 'down', label: 'Разрыв' },
-              ]}
-              value={networkDown ? 'down' : 'up'}
-              onChange={(value) => {
-                demoGateway.failNextSubmit = value === 'down';
-                setNetworkDown(value === 'down');
-              }}
-            />
-            <Text size="xs" c="dimmed" mt={4}>
-              {networkDown
-                ? 'Следующая отправка упадёт — запись останется в локальной очереди.'
-                : 'Отправки проходят; очередь доставляется автоматически.'}
-            </Text>
-            {pending > 0 && (
-              <Button
-                size="xs"
-                variant="light"
-                w="100%"
-                onClick={() => {
-                  demoGateway.failNextSubmit = false;
-                  setNetworkDown(false);
-                }}
-              >
-                Вернуть сеть и подождать доставку ({pending})
-              </Button>
-            )}
-          </Box>
-          )}
-          {api.mode === 'demo' && (
-          <Box>
-            <Text size="xs" fw={600} mb={4}>
-              Демо-данные
-            </Text>
-            <Button
-              size="xs"
-              variant="light"
-              w="100%"
-              onClick={() =>
-                demoStore.simulateHistoricalGuests('demo-izh-v1:0:0', 4, 1, new Date())
-              }
-            >
-              Симулировать вчерашние замеры
-            </Button>
-            <Text size="xs" c="dimmed" mt={4}>
-              Добавляет 4 «вчерашних» гостевых замера в центр пилота — пустая
-              ячейка получает вторую дату и цвет.
-            </Text>
-          </Box>
-          )}
-          {api.mode === 'demo' && <QueueBadge />}
+          <Button
+            variant="light"
+            size="compact-sm"
+            onClick={() => {
+              void fetch(`${api.url}/auth/logout`, { method: 'POST', credentials: 'include' });
+              window.location.reload();
+            }}
+          >
+            Сбросить сессию
+          </Button>
         </Stack>
       </Popover.Dropdown>
     </Popover>
   );
 }
+
+import { api } from '@/shared/api/gateway';

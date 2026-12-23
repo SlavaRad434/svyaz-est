@@ -5,7 +5,7 @@ export type DemoRole = 'guest' | 'member' | 'admin';
 
 export const DEMO_MEMBER_ID = '00000000-0000-4000-8000-00000000mem1'.slice(0, 36);
 
-export class DemoStore {
+export class InMemoryStore {
   private observations: EvaluationObservation[] = [];
   private listeners = new Set<() => void>();
   private roleValue: DemoRole = 'guest';

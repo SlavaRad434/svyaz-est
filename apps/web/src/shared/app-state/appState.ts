@@ -1,4 +1,4 @@
-import { demoStore, type DemoRole } from '@/shared/api/gateway';
+export type DemoRole = 'guest' | 'member' | 'admin';
 import { api } from '@/shared/api/api';
 
 export interface AppStateSnapshot {
@@ -38,7 +38,7 @@ function isAdminRole(role: string): boolean {
 export const appState = {
   subscribe(listener: Listener): () => void {
     listeners.add(listener);
-    if (api.mode === 'http' && !meFetched) {
+    if (!meFetched) {
       void refreshRole();
     }
     return () => {
@@ -48,19 +48,13 @@ export const appState = {
 
   getSnapshot(): AppStateSnapshot {
     // useSyncExternalStore требует стабильную ссылку: пересоздаём объект только при смене роли/версии.
-    const role = api.mode === 'http' ? httpRole : demoStore.role;
-    const version = api.mode === 'http' ? httpVersion : demoStore.snapshotVersion;
-    if (snapshotCache.role !== role || snapshotCache.snapshotVersion !== version) {
-      snapshotCache = { role, snapshotVersion: version };
+    if (snapshotCache.role !== httpRole || snapshotCache.snapshotVersion !== httpVersion) {
+      snapshotCache = { role: httpRole, snapshotVersion: httpVersion };
     }
     return snapshotCache;
   },
 
     setRole(role: DemoRole): void {
-    if (api.mode === 'demo') {
-      demoStore.setRole(role);
-      return;
-    }
     const promise =
       role === 'guest'
         ? api.post('/auth/logout')
@@ -72,13 +66,11 @@ export const appState = {
   },
 
     bump(): void {
-    if (api.mode === 'http') {
-      httpVersion += 1;
-      emit();
-    }
+    httpVersion += 1;
+    emit();
   },
 
   get role(): DemoRole {
-    return api.mode === 'http' ? httpRole : demoStore.role;
+    return httpRole;
   },
 };
