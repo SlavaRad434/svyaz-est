@@ -16,7 +16,7 @@ import type { ObservationReceipt } from '@svyaz-est/contracts';
 import { gateway } from '@/shared/api/gateway';
 import { notify } from '@/shared/api/notify';
 import { useRole } from '@/shared/app-state/roles';
-import { DURATION_LIMIT_MS, TRAFFIC_LIMIT_BYTES } from '@/shared/api/constants';
+import { TRAFFIC_LIMIT_BYTES } from '@/shared/api/constants';
 import {
   type DemoTestContext,
   type DemoTestResult,
@@ -179,8 +179,7 @@ export function TestModal() {
       >
         <Stack gap="md">
           <Text size="xs" c="dimmed">
-            Лимит трафика: <b>{trafficMb} МБ</b> · Длительность: не более{' '}
-            <b>{Math.round(DURATION_LIMIT_MS / 1000)} секунд</b> ·{' '}
+            Лимит трафика: <b>{trafficMb} МБ</b> ·{' '}
             {guest ? 'без привязки к аккаунту' : 'от имени аккаунта участника'}
           </Text>
 
