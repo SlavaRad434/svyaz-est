@@ -180,22 +180,24 @@ Strategy. Каждый показан на реальном фрагменте �
 даёт его применение.</p>
 <h3 id="21-singleton--единственный-экземпляр-шлюза-и-пула-бд">2.1.
 Singleton — единственный экземпляр шлюза и пула БД</h3>
-<div class="sourceCode" id="cb1"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// apps/web/src/shared/api/gateway.ts</span></span>
+<div class="sourceCode" id="cb1"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// apps/web/src/shared/api/gateway.ts — демо-режим и точка подмены шлюза</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">export</span> <span class="kw">const</span> demoGateway <span class="op">=</span> <span class="kw">new</span> <span class="fu">DemoGateway</span>()<span class="op">;</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">export</span> <span class="kw">const</span> demoStore <span class="op">=</span> demoGateway<span class="op">.</span><span class="at">store</span><span class="op">;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">export</span> <span class="kw">const</span> demoStore <span class="op">=</span> demoGateway<span class="op">.</span><span class="at">store</span><span class="op">;</span> <span class="co">// хранилище только в памяти вкладки</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">export</span> <span class="kw">const</span> gateway<span class="op">:</span> DataGateway <span class="op">=</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  api<span class="op">.</span><span class="at">mode</span> <span class="op">===</span> <span class="st">&#39;http&#39;</span> <span class="op">?</span> <span class="kw">new</span> <span class="fu">HttpGateway</span>() <span class="op">:</span> demoGateway<span class="op">;</span></span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">// apps/api/src/db.ts — единственный пул соединений на процесс сервера</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="im">export</span> <span class="kw">const</span> pool <span class="op">=</span> <span class="kw">new</span> <span class="fu">Pool</span>({ connectionString<span class="op">:</span> config<span class="op">.</span><span class="at">databaseUrl</span> })<span class="op">;</span></span></code></pre></div>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">// apps/api/src/db.ts — единственный пул соединений на процесс сервера;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">// в http-режиме данные хранятся в PostgreSQL, не на клиенте</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="im">export</span> <span class="kw">const</span> pool <span class="op">=</span> <span class="kw">new</span> <span class="fu">Pool</span>({ connectionString<span class="op">:</span> config<span class="op">.</span><span class="at">databaseUrl</span> })<span class="op">;</span></span></code></pre></div>
 <p>Шлюз данных и пул соединений создаются один раз на время жизни
-приложения и импортируются во все места использования. Что даёт: все
-компоненты видят одно и то же состояние (демо-хранилище, очередь, кэш
-группировки), а сервер не плодит соединения с PostgreSQL — лимит пула
-контролируется в одной точке. Роль паттерна: не «глобальная переменная»,
-а гарантия одного владельца ресурса с согласованным доступом к нему из
-любого модуля.</p>
+приложения и импортируются во все места использования. Что даёт: в
+демо-режиме все компоненты видят одно и то же хранилище в памяти (иначе
+замер ушёл бы в один экземпляр, а карта читала бы другой); в http-режиме
+хранит данные только PostgreSQL на сервере, и синглтоном является пул
+соединений — лимит подключений к БД контролируется в одной точке. Роль
+паттерна: не «глобальная переменная», а гарантия одного владельца
+ресурса.</p>
 <h3 id="22-factory-method--сборка-карты-за-интерфейсом">2.2. Factory
 Method — сборка карты за интерфейсом</h3>
 <div class="sourceCode" id="cb2"><pre class="sourceCode ts"><code class="sourceCode typescript"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">// apps/web/src/widgets/map/MapCanvas.tsx</span></span>
