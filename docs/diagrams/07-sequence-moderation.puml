@@ -4,11 +4,11 @@ skinparam shadowing false
 skinparam sequenceMessageArrowThickness 1.4
 
 actor "Администратор" as Admin
-participant "Панель модерации\n(ModerationPage)" as UI
-participant "DataGateway\n(демо-адаптер)" as GW
-database "Хранилище\n(DemoStore)" as Store
-database "Журнал решений\n(NFR-09)" as Journal
-participant "Ядро оценки\n(evaluateCell)" as Eval
+participant "Панель модерации" as UI
+participant "DataGateway" as GW
+database "БД" as Store
+database "Журнал решений" as Journal
+participant "Ядро оценки" as Eval
 participant "Карта и карточка" as Map
 
 Admin -> UI : открыть раздел «Модерация»

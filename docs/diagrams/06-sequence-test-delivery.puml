@@ -4,11 +4,11 @@ skinparam shadowing false
 skinparam sequenceMessageArrowThickness 1.4
 
 actor "Гость" as Guest
-participant "Экран теста\n(TestPage)" as UI
-participant "Измеритель\n(симулятор / этап 8)" as Meter
-participant "Локальная очередь\n(PendingQueue)" as Queue
-participant "DataGateway\n(демо-адаптер)" as GW
-database "Хранилище\n(DemoStore)" as Store
+participant "Экран теста" as UI
+participant "Измеритель" as Meter
+participant "Локальная очередь" as Queue
+participant "DataGateway" as GW
+database "БД" as Store
 participant "Карта" as Map
 
 Guest -> UI : Запустить тест
